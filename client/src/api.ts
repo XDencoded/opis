@@ -1,4 +1,11 @@
-import type { Category, Department, DepartmentWithWorkers, Item, Worker } from './types'
+import type {
+	Category,
+	Department,
+	DepartmentWithWorkers,
+	Item,
+	Post,
+	Worker
+} from './types'
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
 	const res = await fetch(path, {
@@ -23,7 +30,10 @@ export const api = {
 		remove: (id: number) => request<unknown>(`/api/departments/${id}`, { method: 'DELETE' }),
 		workers: {
 			list: (departmentId: number) => request<Worker[]>(`/api/departments/${departmentId}/workers`),
-			create: (departmentId: number, body: { firstName: string; lastName: string; patronymic?: string }) =>
+			create: (
+				departmentId: number,
+				body: { firstName: string; lastName: string; patronymic?: string; postId?: number | null }
+			) =>
 				request<Worker>(`/api/departments/${departmentId}/workers`, {
 					method: 'POST',
 					body: JSON.stringify(body)
@@ -31,7 +41,7 @@ export const api = {
 			update: (
 				departmentId: number,
 				workerId: number,
-				body: { firstName?: string; lastName?: string; patronymic?: string }
+				body: { firstName?: string; lastName?: string; patronymic?: string; postId?: number | null }
 			) =>
 				request<Worker>(`/api/departments/${departmentId}/workers/${workerId}`, {
 					method: 'PUT',
@@ -49,6 +59,14 @@ export const api = {
 			request<Category>(`/api/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
 		remove: (id: number) => request<unknown>(`/api/categories/${id}`, { method: 'DELETE' })
 	},
+	posts: {
+		list: () => request<Post[]>('/api/posts'),
+		create: (name: string) =>
+			request<Post>('/api/posts', { method: 'POST', body: JSON.stringify({ name }) }),
+		update: (id: number, name: string) =>
+			request<Post>(`/api/posts/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+		remove: (id: number) => request<unknown>(`/api/posts/${id}`, { method: 'DELETE' })
+	},
 	items: {
 		list: () => request<Item[]>('/api/items'),
 		create: (body: {
@@ -57,10 +75,18 @@ export const api = {
 			description?: string
 			categoryId: number
 			workerId?: number | null
+			isOff?: boolean
 		}) => request<Item>('/api/items', { method: 'POST', body: JSON.stringify(body) }),
 		update: (
 			id: number,
-			body: { name?: string; sku?: string; description?: string; categoryId?: number; workerId?: number | null }
+			body: {
+				name?: string
+				sku?: string
+				description?: string
+				categoryId?: number
+				workerId?: number | null
+				isOff?: boolean
+			}
 		) => request<Item>(`/api/items/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 		remove: (id: number) => request<unknown>(`/api/items/${id}`, { method: 'DELETE' })
 	}

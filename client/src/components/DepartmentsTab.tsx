@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../api'
-import type { Department, DepartmentWithWorkers, Worker } from '../types'
+import type { Department, DepartmentWithWorkers, Post, Worker } from '../types'
 
 export function DepartmentsTab({ onError }: { onError: (message: string) => void }) {
 	const [departments, setDepartments] = useState<Department[]>([])
+	const [posts, setPosts] = useState<Post[]>([])
 	const [openId, setOpenId] = useState<number | null>(null)
 	const [workers, setWorkers] = useState<Worker[]>([])
 	const [name, setName] = useState('')
-	const [workerForm, setWorkerForm] = useState({ firstName: '', lastName: '', patronymic: '' })
+	const [workerForm, setWorkerForm] = useState({
+		firstName: '',
+		lastName: '',
+		patronymic: '',
+		postId: ''
+	})
 
 	const load = useCallback(async () => {
 		try {
-			setDepartments(await api.departments.list())
+			const [departmentsData, postsData] = await Promise.all([
+				api.departments.list(),
+				api.posts.list()
+			])
+			setDepartments(departmentsData)
+			setPosts(postsData)
 		} catch (e) {
 			onError((e as Error).message)
 		}
@@ -53,7 +64,6 @@ export function DepartmentsTab({ onError }: { onError: (message: string) => void
 		try {
 			await api.departments.update(department.id, newName.trim())
 			await load()
-			if (openId === department.id) await openWorkers({ ...department, name: newName })
 		} catch (e) {
 			onError((e as Error).message)
 		}
@@ -77,11 +87,22 @@ export function DepartmentsTab({ onError }: { onError: (message: string) => void
 				firstName: workerForm.firstName.trim(),
 				lastName: workerForm.lastName.trim(),
 				patronymic: workerForm.patronymic.trim() || undefined,
-				postId: workerForm.postId.trim() || undefined
+				postId: workerForm.postId ? +workerForm.postId : null
 			})
-			setWorkerForm({ firstName: '', lastName: '', patronymic: '' })
+			setWorkerForm({ firstName: '', lastName: '', patronymic: '', postId: '' })
 			await openWorkers(departments.find(d => d.id === openId)!)
 			await load()
+		} catch (e) {
+			onError((e as Error).message)
+		}
+	}
+
+	const changePost = async (worker: Worker, postId: string) => {
+		try {
+			const updated = await api.departments.workers.update(worker.departmentId, worker.id, {
+				postId: postId ? +postId : null
+			})
+			setWorkers(workers.map(w => (w.id === worker.id ? { ...w, Post: updated.Post, postId: updated.postId } : w)))
 		} catch (e) {
 			onError((e as Error).message)
 		}
@@ -107,7 +128,9 @@ export function DepartmentsTab({ onError }: { onError: (message: string) => void
 					onChange={e => setName(e.target.value)}
 					onKeyDown={e => e.key === 'Enter' && addDepartment()}
 				/>
-				<button onClick={addDepartment}>Добавить отдел</button>
+				<button className="primary" onClick={addDepartment}>
+					Добавить отдел
+				</button>
 			</div>
 
 			<ul className="list">
@@ -130,9 +153,20 @@ export function DepartmentsTab({ onError }: { onError: (message: string) => void
 								<ul className="list">
 									{workers.map(worker => (
 										<li key={worker.id} className="row">
-											<span>
+											<span className="worker-name">
 												{worker.lastName} {worker.firstName} {worker.patronymic}
 											</span>
+											<select
+												value={worker.postId ?? ''}
+												onChange={e => changePost(worker, e.target.value)}
+											>
+												<option value="">Без должности</option>
+												{posts.map(post => (
+													<option key={post.id} value={post.id}>
+														{post.name}
+													</option>
+												))}
+											</select>
 											<button className="danger" onClick={() => removeWorker(worker)}>
 												Удалить
 											</button>
@@ -155,7 +189,20 @@ export function DepartmentsTab({ onError }: { onError: (message: string) => void
 										placeholder="Отчество (необязательно)"
 										onChange={e => setWorkerForm({ ...workerForm, patronymic: e.target.value })}
 									/>
-									<button onClick={addWorker}>Добавить работника</button>
+									<select
+										value={workerForm.postId}
+										onChange={e => setWorkerForm({ ...workerForm, postId: e.target.value })}
+									>
+										<option value="">Без должности</option>
+										{posts.map(post => (
+											<option key={post.id} value={post.id}>
+												{post.name}
+											</option>
+										))}
+									</select>
+									<button className="primary" onClick={addWorker}>
+										Добавить работника
+									</button>
 								</div>
 							</div>
 						)}

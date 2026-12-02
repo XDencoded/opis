@@ -39,7 +39,7 @@ export const getItem = asyncHandler(async (req, res) => {
 //@route    POST /api/items
 //@access   Private
 export const createItem = asyncHandler(async (req, res) => {
-	const { name, sku, description, categoryId, workerId } = req.body
+	const { name, sku, description, categoryId, workerId, isOff } = req.body
 
 	if (!name || !categoryId) {
 		res.status(400)
@@ -72,7 +72,8 @@ export const createItem = asyncHandler(async (req, res) => {
 			sku: sku ?? '',
 			description: description ?? '',
 			categoryId: +categoryId,
-			workerId: workerId ? +workerId : null
+			workerId: workerId ? +workerId : null,
+			isOff: isOff === true
 		},
 		include: {
 			Category: true,
@@ -86,7 +87,7 @@ export const createItem = asyncHandler(async (req, res) => {
 //@route    PUT /api/items/:id
 //@access   Private
 export const putItem = asyncHandler(async (req, res) => {
-	const { name, sku, description, categoryId, workerId } = req.body
+	const { name, sku, description, categoryId, workerId, isOff } = req.body
 
 	const existingItem = await prisma.item.findUnique({
 		where: { id: +req.params.id }
@@ -135,7 +136,8 @@ export const putItem = asyncHandler(async (req, res) => {
 					? existingItem.workerId
 					: workerId === null
 						? null
-						: +workerId
+						: +workerId,
+			isOff: isOff === undefined ? existingItem.isOff : isOff === true
 		},
 		include: {
 			Category: true,

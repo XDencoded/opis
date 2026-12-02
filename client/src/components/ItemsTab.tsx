@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../api'
-import type { Category, Item, Worker } from '../types'
+import type { Category, Item, Worker, WriteOffStatus } from '../types'
 
 interface WorkerOption extends Worker {
 	departmentName: string
@@ -16,8 +16,12 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 		sku: '',
 		description: '',
 		categoryId: '',
-		workerId: ''
+		workerId: '',
+		isOff: false
 	})
+	const [filterWorker, setFilterWorker] = useState('')
+	const [filterCategory, setFilterCategory] = useState('')
+	const [filterStatus, setFilterStatus] = useState<WriteOffStatus>('all')
 
 	const load = useCallback(async () => {
 		try {
@@ -44,6 +48,17 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 		load()
 	}, [load])
 
+	const filteredItems = useMemo(() => {
+		return items.filter(item => {
+			if (filterWorker === 'free' && item.workerId !== null) return false
+			if (filterWorker && filterWorker !== 'free' && item.workerId !== +filterWorker) return false
+			if (filterCategory && item.categoryId !== +filterCategory) return false
+			if (filterStatus === 'onBalance' && item.isOff) return false
+			if (filterStatus === 'writtenOff' && !item.isOff) return false
+			return true
+		})
+	}, [items, filterWorker, filterCategory, filterStatus])
+
 	const add = async () => {
 		if (!form.name.trim() || !form.categoryId) return
 		try {
@@ -52,9 +67,10 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 				sku: form.sku.trim() || undefined,
 				description: form.description.trim() || undefined,
 				categoryId: +form.categoryId,
-				workerId: form.workerId ? +form.workerId : null
+				workerId: form.workerId ? +form.workerId : null,
+				isOff: form.isOff
 			})
-			setForm({ name: '', sku: '', description: '', categoryId: '', workerId: '' })
+			setForm({ name: '', sku: '', description: '', categoryId: '', workerId: '', isOff: false })
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -70,6 +86,15 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 		}
 	}
 
+	const toggleWriteOff = async (item: Item) => {
+		try {
+			await api.items.update(item.id, { isOff: !item.isOff })
+			await load()
+		} catch (e) {
+			onError((e as Error).message)
+		}
+	}
+
 	const remove = async (item: Item) => {
 		if (!confirm(`Удалить товар «${item.name}»?`)) return
 		try {
@@ -79,6 +104,9 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 			onError((e as Error).message)
 		}
 	}
+
+	const workerLabel = (worker: WorkerOption) =>
+		`${worker.lastName} ${worker.firstName} (${worker.departmentName})`
 
 	return (
 		<div>
@@ -110,11 +138,53 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 					<option value="">Свободен (без работника)</option>
 					{workers.map(worker => (
 						<option key={worker.id} value={worker.id}>
-							{worker.lastName} {worker.firstName} ({worker.departmentName})
+							{workerLabel(worker)}
 						</option>
 					))}
 				</select>
-				<button onClick={add}>Добавить товар</button>
+				<label className="checkbox">
+					<input
+						type="checkbox"
+						checked={form.isOff}
+						onChange={e => setForm({ ...form, isOff: e.target.checked })}
+					/>
+					Списан
+				</label>
+				<button className="primary" onClick={add}>
+					Добавить товар
+				</button>
+			</div>
+
+			<div className="filters">
+				<span className="muted">Фильтры:</span>
+				<select value={filterWorker} onChange={e => setFilterWorker(e.target.value)}>
+					<option value="">Все сотрудники</option>
+					<option value="free">Только свободные</option>
+					{workers.map(worker => (
+						<option key={worker.id} value={worker.id}>
+							{workerLabel(worker)}
+						</option>
+					))}
+				</select>
+				<select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}>
+					<option value="">Все категории</option>
+					{categories.map(category => (
+						<option key={category.id} value={category.id}>
+							{category.name}
+						</option>
+					))}
+				</select>
+				<select
+					value={filterStatus}
+					onChange={e => setFilterStatus(e.target.value as WriteOffStatus)}
+				>
+					<option value="all">Все товары</option>
+					<option value="onBalance">На балансе</option>
+					<option value="writtenOff">Списанные</option>
+				</select>
+				<span className="muted">
+					найдено: {filteredItems.length} из {items.length}
+				</span>
 			</div>
 
 			<table>
@@ -124,12 +194,20 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 						<th>Артикул</th>
 						<th>Категория</th>
 						<th>У кого</th>
+						<th>Статус</th>
 						<th></th>
 					</tr>
 				</thead>
 				<tbody>
-					{items.map(item => (
-						<tr key={item.id}>
+					{filteredItems.length === 0 && (
+						<tr>
+							<td colSpan={6} className="muted empty-row">
+								Товары не найдены
+							</td>
+						</tr>
+					)}
+					{filteredItems.map(item => (
+						<tr key={item.id} className={item.isOff ? 'written-off' : ''}>
 							<td>{item.name}</td>
 							<td className="muted">{item.sku || '—'}</td>
 							<td>{item.Category?.name ?? '—'}</td>
@@ -141,10 +219,20 @@ export function ItemsTab({ onError }: { onError: (message: string) => void }) {
 									<option value="">Свободен</option>
 									{workers.map(worker => (
 										<option key={worker.id} value={worker.id}>
-											{worker.lastName} {worker.firstName} ({worker.departmentName})
+											{workerLabel(worker)}
 										</option>
 									))}
 								</select>
+							</td>
+							<td>
+								<label className={`status ${item.isOff ? 'off' : 'on'}`}>
+									<input
+										type="checkbox"
+										checked={item.isOff}
+										onChange={() => toggleWriteOff(item)}
+									/>
+									{item.isOff ? 'Списан' : 'На балансе'}
+								</label>
 							</td>
 							<td>
 								<button className="danger" onClick={() => remove(item)}>

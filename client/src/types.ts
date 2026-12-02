@@ -4,6 +4,16 @@ export interface Worker {
 	lastName: string
 	patronymic: string
 	departmentId: number
+	postId: number | null
+	Post?: Post | null
+}
+
+export interface Post {
+	id: number
+	name: string
+	_count?: {
+		Workers: number
+	}
 }
 
 export interface Department {
@@ -26,6 +36,8 @@ export interface Category {
 	}
 }
 
+export type WriteOffStatus = 'all' | 'onBalance' | 'writtenOff'
+
 export interface Item {
 	id: number
 	name: string
@@ -33,6 +45,7 @@ export interface Item {
 	description: string
 	categoryId: number
 	workerId: number | null
+	isOff: boolean
 	Category?: Category | null
 	Worker?: Worker | null
 }

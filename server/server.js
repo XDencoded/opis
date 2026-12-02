@@ -2,16 +2,14 @@ import 'dotenv/config'
 import 'colors'
 import express from 'express'
 import cors from 'cors'
-import dotenv from 'dotenv'
 import morgan from 'morgan'
 import { prisma } from './app/prisma.js'
 import { errorHandler, notFound } from './app/middleware/error.middleware.js'
 import departmentRoutes from './app/departments/departments.routes.js'
 import categoryRoutes from './app/categories/categories.routes.js'
 import itemRoutes from './app/items/items.routes.js'
+import postRoutes from './app/posts/posts.routes.js'
 
-
-dotenv.config()
 
 const app = express()
 
@@ -24,6 +22,7 @@ async function main() {
 	app.use('/api/departments', departmentRoutes)
 	app.use('/api/categories', categoryRoutes)
 	app.use('/api/items', itemRoutes)
+	app.use('/api/posts', postRoutes)
 
 	app.use(notFound)
 	app.use(errorHandler)

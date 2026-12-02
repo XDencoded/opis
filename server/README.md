@@ -24,18 +24,18 @@ Delete category
 
 ```
 Get items
-Create item
-Update item (workerId = null -> item is free)
+Create item (isOff = written off, workerId = null -> item is free)
+Update item (isOff, workerId = null -> item is free)
 Delete item
 
 ```
 # Post
 
 ```
-Post post
-Get post
-Delete post
-Put post
+Get posts
+Create post
+Update post
+Delete post (workers keep existing, postId becomes null)
 
 ```
 # Variables (env)

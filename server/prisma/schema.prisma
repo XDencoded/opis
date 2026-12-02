@@ -20,8 +20,8 @@ model Department {
   @@unique([name]) // см. примечание ниже про lower(name)
 }
 model Post {
-  id   Int    @id @default(autoincrement())
-  name String @unique
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
   Workers Worker[]
 }
 
@@ -30,13 +30,14 @@ model Worker {
   firstName    String @map("first_name")
   lastName     String @map("last_name")
   patronymic   String @default("")
-  post_id      Int    @map("post_id")
-  Post         Post       @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  postId       Int?   @map("post_id")
+  Post         Post?   @relation(fields: [postId], references: [id], onDelete: SetNull)
   departmentId Int    @map("department_id")
   Department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   Items        Item[]
 
   @@index([departmentId])
+  @@index([postId])
 }
 
 model Item {
@@ -47,7 +48,7 @@ model Item {
   categoryId  Int    @map("category_id")
   workerId    Int?   @map("worker_id")
   updatedAt   DateTime @updatedAt @map("updated_at")
-  isOff       Boolean  @default(true) @map("is_offered")
+  isOff       Boolean  @default(false) @map("is_offered")
   Category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   Worker   Worker?   @relation(fields: [workerId], references: [id], onDelete: SetNull)
 

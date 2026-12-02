@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { CategoriesTab } from './components/CategoriesTab'
 import { DepartmentsTab } from './components/DepartmentsTab'
 import { ItemsTab } from './components/ItemsTab'
+import { PostsTab } from './components/PostsTab'
 
-type Tab = 'departments' | 'categories' | 'items'
+type Tab = 'departments' | 'posts' | 'categories' | 'items'
 
 const tabs: { id: Tab; label: string }[] = [
 	{ id: 'departments', label: 'Отделы' },
+	{ id: 'posts', label: 'Должности' },
 	{ id: 'categories', label: 'Категории' },
 	{ id: 'items', label: 'Товары' }
 ]
@@ -42,6 +44,7 @@ export default function App() {
 			</div>
 
 			{tab === 'departments' && <DepartmentsTab onError={setError} />}
+			{tab === 'posts' && <PostsTab onError={setError} />}
 			{tab === 'categories' && <CategoriesTab onError={setError} />}
 			{tab === 'items' && <ItemsTab onError={setError} />}
 		</main>

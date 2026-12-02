@@ -115,7 +115,10 @@ export const getWorkers = asyncHandler(async (req, res) => {
 		where: { id: +req.params.id },
 		include: {
 			Workers: {
-				orderBy: { id: 'asc' }
+				orderBy: { id: 'asc' },
+				include: {
+					Post: true
+				}
 			}
 		}
 	})
@@ -148,12 +151,27 @@ export const createWorker = asyncHandler(async (req, res) => {
 		throw new Error('Department not found')
 	}
 
+	if (postId) {
+		const post = await prisma.post.findUnique({
+			where: { id: +postId }
+		})
+
+		if (!post) {
+			res.status(400)
+			throw new Error('Post not found')
+		}
+	}
+
 	const worker = await prisma.worker.create({
 		data: {
 			firstName,
 			lastName,
 			patronymic: patronymic ?? '',
+			postId: postId ? +postId : null,
 			departmentId: +req.params.id
+		},
+		include: {
+			Post: true
 		}
 	})
 	res.status(201).json(worker)
@@ -163,7 +181,7 @@ export const createWorker = asyncHandler(async (req, res) => {
 //@route    PUT /api/departments/:id/workers/:workerId
 //@access   Private
 export const putWorker = asyncHandler(async (req, res) => {
-	const { firstName, lastName, patronymic } = req.body
+	const { firstName, lastName, patronymic, postId } = req.body
 
 	const worker = await prisma.worker.findUnique({
 		where: { id: +req.params.workerId }
@@ -174,12 +192,36 @@ export const putWorker = asyncHandler(async (req, res) => {
 		throw new Error('Worker not found in this department')
 	}
 
+	if (
+		postId !== undefined &&
+		postId !== null &&
+		postId !== worker.postId
+	) {
+		const post = await prisma.post.findUnique({
+			where: { id: +postId }
+		})
+
+		if (!post) {
+			res.status(400)
+			throw new Error('Post not found')
+		}
+	}
+
 	const updatedWorker = await prisma.worker.update({
 		where: { id: worker.id },
 		data: {
 			firstName: firstName ?? worker.firstName,
 			lastName: lastName ?? worker.lastName,
-			patronymic: patronymic ?? worker.patronymic
+			patronymic: patronymic ?? worker.patronymic,
+			postId:
+				postId === undefined
+					? worker.postId
+					: postId === null
+						? null
+						: +postId
+		},
+		include: {
+			Post: true
 		}
 	})
 	res.json(updatedWorker)
