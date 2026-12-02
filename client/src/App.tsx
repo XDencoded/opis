@@ -4,6 +4,7 @@ import {
 	Building2,
 	Briefcase,
 	Inbox,
+	LayoutDashboard,
 	Package,
 	Tags,
 	Users
@@ -11,14 +12,16 @@ import {
 
 import { CategoriesPage } from './pages/CategoriesPage'
 import { DepartmentsPage } from './pages/DepartmentsPage'
+import { HomePage } from './pages/HomePage'
 import { ItemsPage } from './pages/ItemsPage'
 import { PostsPage } from './pages/PostsPage'
 import { WorkersPage } from './pages/WorkersPage'
 import { cn } from './utils/cn'
 
-type Page = 'departments' | 'workers' | 'posts' | 'categories' | 'items'
+type Page = 'home' | 'departments' | 'workers' | 'posts' | 'categories' | 'items'
 
 const nav = [
+	{ id: 'home', label: 'Главная', icon: LayoutDashboard },
 	{ id: 'departments', label: 'Отделы', icon: Building2 },
 	{ id: 'workers', label: 'Сотрудники', icon: Users },
 	{ id: 'posts', label: 'Должности', icon: Briefcase },
@@ -27,10 +30,11 @@ const nav = [
 ] as const
 
 export default function App() {
-	const [page, setPage] = useState<Page>('departments')
+	const [page, setPage] = useState<Page>('home')
 	const [error, setError] = useState<string | null>(null)
 
 	const pages: Record<Page, React.ReactNode> = {
+		home: <HomePage onError={setError} />,
 		departments: <DepartmentsPage onError={setError} />,
 		workers: <WorkersPage onError={setError} />,
 		posts: <PostsPage onError={setError} />,

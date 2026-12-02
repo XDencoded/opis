@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { Plus, Trash2, UserRound, Users } from 'lucide-react'
+import { Crown, Plus, Trash2, UserRound, Users } from 'lucide-react'
 
 import { api } from '../api'
 import type { Department, Post, Worker } from '../types'
 import { cn } from '../utils/cn'
+import { getDepartmentColor, isChief } from '../utils/colors'
 
 interface Props {
 	onError: (message: string) => void
@@ -80,7 +81,9 @@ export function WorkersPage({ onError }: Props) {
 			})
 			setWorkers(
 				workers.map(w =>
-					w.id === worker.id ? { ...w, postId: postId ? +postId : null } : w
+					w.id === worker.id
+						? { ...w, postId: postId ? +postId : null, Post: posts.find(p => p.id === +postId) ?? null }
+						: w
 				)
 			)
 		} catch (e) {
@@ -100,13 +103,14 @@ export function WorkersPage({ onError }: Props) {
 	}
 
 	const selectedDepartment = departments.find(d => d.id === selected)
+	const selectedColor = selectedDepartment ? getDepartmentColor(selectedDepartment.id) : null
 
 	return (
 		<div>
 			<header className="mb-6">
 				<h1 className="text-2xl font-bold tracking-tight">Сотрудники</h1>
 				<p className="text-sm text-zinc-500 mt-0.5">
-					Выберите отдел слева и заполните его сотрудников.
+					Выберите отдел слева и заполните его сотрудников. Руководители отмечаются короной.
 				</p>
 			</header>
 
@@ -116,30 +120,41 @@ export function WorkersPage({ onError }: Props) {
 						Отделы
 					</div>
 					<div className="flex flex-col gap-1">
-						{departments.map(department => (
-							<button
-								key={department.id}
-								className={cn(
-									'flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors text-left cursor-pointer',
-									selected === department.id
-										? 'bg-zinc-900 text-white'
-										: 'text-zinc-700 hover:bg-zinc-100'
-								)}
-								onClick={() => openDepartment(department.id)}
-							>
-								<span className="truncate">{department.name}</span>
-								<span
+						{departments.map(department => {
+							const color = getDepartmentColor(department.id)
+							return (
+								<button
+									key={department.id}
 									className={cn(
-										'text-xs px-2 py-0.5 rounded-full shrink-0',
+										'flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors text-left cursor-pointer',
 										selected === department.id
-											? 'bg-white/15 text-white'
-											: 'bg-zinc-100 text-zinc-500'
+											? 'bg-zinc-900 text-white'
+											: 'text-zinc-700 hover:bg-zinc-100'
 									)}
+									onClick={() => openDepartment(department.id)}
 								>
-									{department._count?.Workers ?? 0}
-								</span>
-							</button>
-						))}
+									<span className="flex items-center gap-2 min-w-0">
+										<span
+											className={cn(
+												'w-2.5 h-2.5 rounded-full shrink-0',
+												selected === department.id ? color.bar : color.dot
+											)}
+										/>
+										<span className="truncate">{department.name}</span>
+									</span>
+									<span
+										className={cn(
+											'text-xs px-2 py-0.5 rounded-full shrink-0',
+											selected === department.id
+												? 'bg-white/15 text-white'
+												: 'bg-zinc-100 text-zinc-500'
+										)}
+									>
+										{department._count?.Workers ?? 0}
+									</span>
+								</button>
+							)
+						})}
 						{departments.length === 0 && (
 							<p className="px-3 py-2 text-sm text-zinc-400">
 								Сначала создайте отдел на странице «Отделы»
@@ -149,10 +164,10 @@ export function WorkersPage({ onError }: Props) {
 				</div>
 
 				<div>
-					{selectedDepartment ? (
+					{selectedDepartment && selectedColor ? (
 						<div className="card p-5">
 							<div className="flex items-center gap-2 mb-4">
-								<Users className="w-5 h-5 text-zinc-400" />
+								<span className={`w-3 h-3 rounded-full ${selectedColor.dot}`} />
 								<h2 className="font-semibold">{selectedDepartment.name}</h2>
 								<span className="text-sm text-zinc-400">
 									· {workers.length} чел.
@@ -166,43 +181,80 @@ export function WorkersPage({ onError }: Props) {
 								</div>
 							) : (
 								<ul className="flex flex-col gap-2 mb-5">
-									{workers.map((worker, i) => (
-										<motion.li
-											key={worker.id}
-											className="flex items-center gap-3 flex-wrap p-3 rounded-lg border border-zinc-100 bg-zinc-50/60"
-											initial={{ opacity: 0, y: 6 }}
-											animate={{ opacity: 1, y: 0 }}
-											transition={{ delay: i * 0.03, duration: 0.18 }}
-										>
-											<div className="w-9 h-9 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-sm font-semibold shrink-0">
-												{worker.lastName[0]}
-												{worker.firstName[0]}
-											</div>
-											<span className="font-medium min-w-52">
-												{worker.lastName} {worker.firstName}{' '}
-												{worker.patronymic}
-											</span>
-											<select
-												className="input ml-auto"
-												value={worker.postId ?? ''}
-												onChange={e => changePost(worker, e.target.value)}
+									{workers.map((worker, i) => {
+										const chief = isChief(worker)
+										return (
+											<motion.li
+												key={worker.id}
+												className={cn(
+													'flex items-center gap-3 flex-wrap p-3 rounded-lg border bg-zinc-50/60',
+													chief
+														? 'border-amber-300 bg-amber-50/40 shadow-[inset_3px_0_0_0_#fbbf24]'
+														: 'border-zinc-100'
+												)}
+												initial={{ opacity: 0, y: 6 }}
+												animate={{ opacity: 1, y: 0 }}
+												transition={{ delay: i * 0.03, duration: 0.18 }}
 											>
-												<option value="">Без должности</option>
-												{posts.map(post => (
-													<option key={post.id} value={post.id}>
-														{post.name}
-													</option>
-												))}
-											</select>
-											<button
-												className="btn-icon"
-												title="Удалить"
-												onClick={() => removeWorker(worker)}
-											>
-												<Trash2 className="w-4 h-4" />
-											</button>
-										</motion.li>
-									))}
+												<div className="relative shrink-0">
+													<div
+														className={cn(
+															'w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold',
+															selectedColor.avatar,
+															chief &&
+																'ring-2 ring-amber-400 ring-offset-2 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
+														)}
+													>
+														{worker.lastName[0]}
+														{worker.firstName[0]}
+													</div>
+													{chief && (
+														<span
+															className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 to-yellow-500 ring-2 ring-white flex items-center justify-center shadow-sm"
+															title={worker.Post?.name}
+														>
+															<Crown className="w-3 h-3 text-white" />
+														</span>
+													)}
+												</div>
+												<div className="min-w-0">
+													<span
+														className={cn(
+															'font-medium block min-w-52',
+															chief && 'text-amber-900'
+														)}
+													>
+														{worker.lastName} {worker.firstName}{' '}
+														{worker.patronymic}
+													</span>
+													{chief && (
+														<span className="text-xs text-amber-600 font-medium">
+															{worker.Post?.name}
+														</span>
+													)}
+												</div>
+												<select
+													className="input ml-auto"
+													value={worker.postId ?? ''}
+													onChange={e => changePost(worker, e.target.value)}
+												>
+													<option value="">Без должности</option>
+													{posts.map(post => (
+														<option key={post.id} value={post.id}>
+															{post.name}
+														</option>
+													))}
+												</select>
+												<button
+													className="btn-icon"
+													title="Удалить"
+													onClick={() => removeWorker(worker)}
+												>
+													<Trash2 className="w-4 h-4" />
+												</button>
+											</motion.li>
+										)
+									})}
 								</ul>
 							)}
 
