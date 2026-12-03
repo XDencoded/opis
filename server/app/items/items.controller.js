@@ -66,6 +66,29 @@ export const createItem = asyncHandler(async (req, res) => {
 		}
 	}
 
+	const duplicate = await prisma.item.findFirst({
+		where: {
+			name: { equals: name.trim(), mode: 'insensitive' },
+			workerId: workerId ? +workerId : null
+		}
+	})
+
+	if (duplicate) {
+		res.status(400)
+		throw new Error(`Товар «${name.trim()}» уже закреплён за этим сотрудником`)
+	}
+
+	if (sku && sku.trim()) {
+		const skuDuplicate = await prisma.item.findFirst({
+			where: { sku: { equals: sku.trim(), mode: 'insensitive' } }
+		})
+
+		if (skuDuplicate) {
+			res.status(400)
+			throw new Error(`Товар с артикулом «${sku.trim()}» уже существует`)
+		}
+	}
+
 	const item = await prisma.item.create({
 		data: {
 			name,
@@ -121,6 +144,42 @@ export const putItem = asyncHandler(async (req, res) => {
 		if (!worker) {
 			res.status(400)
 			throw new Error('Worker not found')
+		}
+	}
+
+	const newName = (name ?? existingItem.name).trim()
+	const newSku = (sku ?? existingItem.sku).trim()
+	const newWorkerId =
+		workerId === undefined
+			? existingItem.workerId
+			: workerId === null
+				? null
+				: +workerId
+
+	const duplicate = await prisma.item.findFirst({
+		where: {
+			id: { not: existingItem.id },
+			name: { equals: newName, mode: 'insensitive' },
+			workerId: newWorkerId === null ? { equals: null } : newWorkerId
+		}
+	})
+
+	if (duplicate) {
+		res.status(400)
+		throw new Error(`Товар «${newName}» уже закреплён за этим сотрудником`)
+	}
+
+	if (newSku) {
+		const skuDuplicate = await prisma.item.findFirst({
+			where: {
+				id: { not: existingItem.id },
+				sku: { equals: newSku, mode: 'insensitive' }
+			}
+		})
+
+		if (skuDuplicate) {
+			res.status(400)
+			throw new Error(`Товар с артикулом «${newSku}» уже существует`)
 		}
 	}
 
