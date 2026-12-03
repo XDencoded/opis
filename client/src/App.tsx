@@ -1,80 +1,33 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import {
-	Building2,
-	Briefcase,
-	Inbox,
-	LayoutDashboard,
-	Package,
-	Tags,
-	Users
-} from 'lucide-react'
 
-import { CategoriesPage } from './pages/CategoriesPage'
-import { DepartmentsPage } from './pages/DepartmentsPage'
-import { HomePage } from './pages/HomePage'
-import { ItemsPage } from './pages/ItemsPage'
-import { PostsPage } from './pages/PostsPage'
-import { WorkersPage } from './pages/WorkersPage'
-import { cn } from './utils/cn'
-
-type Page = 'home' | 'departments' | 'workers' | 'posts' | 'categories' | 'items'
-
-const nav = [
-	{ id: 'home', label: 'Главная', icon: LayoutDashboard },
-	{ id: 'departments', label: 'Отделы', icon: Building2 },
-	{ id: 'workers', label: 'Сотрудники', icon: Users },
-	{ id: 'posts', label: 'Должности', icon: Briefcase },
-	{ id: 'categories', label: 'Категории', icon: Tags },
-	{ id: 'items', label: 'Товары', icon: Package }
-] as const
+import { Sidebar } from './components/layout/Sidebar'
+import type { Page } from './components/layout/Sidebar'
+import { CategoriesScreen } from './screens/CategoriesScreen'
+import { DepartmentsScreen } from './screens/DepartmentsScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { ItemsScreen } from './screens/ItemsScreen'
+import { PostsScreen } from './screens/PostsScreen'
+import { ProductsScreen } from './screens/ProductsScreen'
+import { WorkersScreen } from './screens/WorkersScreen'
 
 export default function App() {
 	const [page, setPage] = useState<Page>('home')
 	const [error, setError] = useState<string | null>(null)
 
-	const pages: Record<Page, React.ReactNode> = {
-		home: <HomePage onError={setError} />,
-		departments: <DepartmentsPage onError={setError} />,
-		workers: <WorkersPage onError={setError} />,
-		posts: <PostsPage onError={setError} />,
-		categories: <CategoriesPage onError={setError} />,
-		items: <ItemsPage onError={setError} />
+	const screens: Record<Page, React.ReactNode> = {
+		home: <HomeScreen onError={setError} />,
+		departments: <DepartmentsScreen onError={setError} />,
+		workers: <WorkersScreen onError={setError} />,
+		posts: <PostsScreen onError={setError} />,
+		categories: <CategoriesScreen onError={setError} />,
+		products: <ProductsScreen onError={setError} />,
+		items: <ItemsScreen onError={setError} />
 	}
 
 	return (
 		<div className="flex min-h-screen">
-			<aside className="w-64 shrink-0 bg-zinc-900 flex flex-col p-4 sticky top-0 h-screen">
-				<div className="flex items-center gap-2.5 px-2 py-4 mb-4">
-					<div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
-						<Inbox className="w-5 h-5 text-white" />
-					</div>
-					<div>
-						<div className="text-white font-semibold leading-tight">Учёт</div>
-						<div className="text-zinc-500 text-xs">Складской учёт</div>
-					</div>
-				</div>
-
-				<nav className="flex flex-col gap-1">
-					{nav.map(({ id, label, icon: Icon }) => (
-						<button
-							key={id}
-							className={cn('nav-item', page === id && 'nav-item-active')}
-							onClick={() => {
-								setError(null)
-								setPage(id)
-							}}
-						>
-							<Icon className="w-4 h-4" />
-							{label}
-						</button>
-					))}
-				</nav>
-
-				<div className="mt-auto px-2 text-[11px] text-zinc-600">
-					Локальная версия · без авторизации
-				</div>
-			</aside>
+			<Sidebar page={page} onNavigate={setPage} />
 
 			<main className="flex-1 min-w-0 p-8">
 				{error && (
@@ -94,7 +47,7 @@ export default function App() {
 						exit={{ opacity: 0, y: -6 }}
 						transition={{ duration: 0.18, ease: 'easeOut' }}
 					>
-						{pages[page]}
+						{screens[page]}
 					</motion.div>
 				</AnimatePresence>
 			</main>

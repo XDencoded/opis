@@ -20,13 +20,26 @@ Update category
 Delete category
 
 ```
-# Items
+# Products (справочник названий товаров)
 
 ```
-Get items
-Create item (isOff = written off, workerId = null -> item is free)
-Update item (isOff, workerId = null -> item is free)
+Get products (с категорией и количеством единиц)
+Create product (name + categoryId, уникально в паре name+categoryId)
+Update product
+Delete product (удаляются и все его единицы)
+
+```
+# Items (единицы оборудования)
+
+```
+Get items (Product + Category + Worker + Responsible)
+Create item: productId ИЛИ productName + categoryId (продукт создастся сам);
+  sku, comment, workerId (у кого), responsibleId (кто ответственный), isOff
+Create many: POST /api/items/bulk — { productName, categoryId, quantity } —
+  создаёт N одинаковых единиц; при quantity > 1 sku не проставляется
+Update item (sku, comment, workerId, responsibleId, isOff)
 Delete item
+Дубликаты: (product + worker) и sku (если указан) — уникальны, ошибка 400
 
 ```
 # Post

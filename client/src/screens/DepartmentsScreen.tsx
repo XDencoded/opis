@@ -1,30 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { motion } from 'motion/react'
 import { Building2, Pencil, Plus, Trash2, Users } from 'lucide-react'
 
-import { api } from '../api'
+import { PageHeader } from '../components/layout/PageHeader'
+import { EmptyState } from '../components/ui/EmptyState'
+import { useCollection } from '../hooks/useCollection'
+import { api } from '../lib/api'
 import type { Department } from '../types'
-import { getDepartmentColor } from '../utils/colors'
+import { getDepartmentColor } from '../lib/colors'
 
 interface Props {
 	onError: (message: string) => void
 }
 
-export function DepartmentsPage({ onError }: Props) {
-	const [departments, setDepartments] = useState<Department[]>([])
+export function DepartmentsScreen({ onError }: Props) {
+	const fetcher = useCallback(() => api.departments.list(), [])
+	const { data: departments, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
-
-	const load = useCallback(async () => {
-		try {
-			setDepartments(await api.departments.list())
-		} catch (e) {
-			onError((e as Error).message)
-		}
-	}, [onError])
-
-	useEffect(() => {
-		load()
-	}, [load])
 
 	const add = async () => {
 		if (!name.trim()) return
@@ -60,12 +52,10 @@ export function DepartmentsPage({ onError }: Props) {
 
 	return (
 		<div>
-			<header className="mb-6">
-				<h1 className="text-2xl font-bold tracking-tight">Отделы</h1>
-				<p className="text-sm text-zinc-500 mt-0.5">
-					Создавайте отделы. Сотрудники заполняются на отдельной странице.
-				</p>
-			</header>
+			<PageHeader
+				title="Отделы"
+				subtitle="Создавайте отделы. Сотрудники заполняются на отдельной странице."
+			/>
 
 			<div className="card p-4 mb-5 flex items-center gap-3">
 				<input
@@ -81,10 +71,9 @@ export function DepartmentsPage({ onError }: Props) {
 				</button>
 			</div>
 
-			{departments.length === 0 ? (
-				<div className="card p-10 text-center text-zinc-500">
-					<Building2 className="w-8 h-8 mx-auto mb-3 text-zinc-300" />
-					Отделов пока нет — создайте первый
+			{!departments || departments.length === 0 ? (
+				<div className="card">
+					<EmptyState icon={Building2} text="Отделов пока нет — создайте первый" />
 				</div>
 			) : (
 				<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

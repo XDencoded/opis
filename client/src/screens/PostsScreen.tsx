@@ -1,29 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { motion } from 'motion/react'
 import { Briefcase, Pencil, Plus, Trash2 } from 'lucide-react'
 
-import { api } from '../api'
+import { PageHeader } from '../components/layout/PageHeader'
+import { EmptyState } from '../components/ui/EmptyState'
+import { useCollection } from '../hooks/useCollection'
+import { api } from '../lib/api'
 import type { Post } from '../types'
 
 interface Props {
 	onError: (message: string) => void
 }
 
-export function PostsPage({ onError }: Props) {
-	const [posts, setPosts] = useState<Post[]>([])
+export function PostsScreen({ onError }: Props) {
+	const fetcher = useCallback(() => api.posts.list(), [])
+	const { data: posts, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
-
-	const load = useCallback(async () => {
-		try {
-			setPosts(await api.posts.list())
-		} catch (e) {
-			onError((e as Error).message)
-		}
-	}, [onError])
-
-	useEffect(() => {
-		load()
-	}, [load])
 
 	const add = async () => {
 		if (!name.trim()) return
@@ -48,7 +40,7 @@ export function PostsPage({ onError }: Props) {
 	}
 
 	const remove = async (post: Post) => {
-		if (!confirm(`Удалить должность «${post.name}»? У сотрудников она станет пустой.`)) return
+		if (!confirm(`Удалить должность «${post.name}»?`)) return
 		try {
 			await api.posts.remove(post.id)
 			await load()
@@ -59,18 +51,13 @@ export function PostsPage({ onError }: Props) {
 
 	return (
 		<div>
-			<header className="mb-6">
-				<h1 className="text-2xl font-bold tracking-tight">Должности</h1>
-				<p className="text-sm text-zinc-500 mt-0.5">
-					Справочник должностей для сотрудников.
-				</p>
-			</header>
+			<PageHeader title="Должности" subtitle="Справочник должностей сотрудников." />
 
 			<div className="card p-4 mb-5 flex items-center gap-3">
 				<input
 					className="input flex-1"
 					value={name}
-					placeholder="Название должности"
+					placeholder="Название новой должности"
 					onChange={e => setName(e.target.value)}
 					onKeyDown={e => e.key === 'Enter' && add()}
 				/>
@@ -80,30 +67,36 @@ export function PostsPage({ onError }: Props) {
 				</button>
 			</div>
 
-			{posts.length === 0 ? (
-				<div className="card p-10 text-center text-zinc-500">
-					<Briefcase className="w-8 h-8 mx-auto mb-3 text-zinc-300" />
-					Должностей пока нет
+			{!posts || posts.length === 0 ? (
+				<div className="card">
+					<EmptyState icon={Briefcase} text="Должностей пока нет" />
 				</div>
 			) : (
-				<div className="card divide-y divide-zinc-100">
+				<div className="card p-3 flex flex-col gap-1">
 					{posts.map((post, i) => (
 						<motion.div
 							key={post.id}
-							className="flex items-center gap-3 px-4 py-3"
+							className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-50"
 							initial={{ opacity: 0, y: 6 }}
 							animate={{ opacity: 1, y: 0 }}
 							transition={{ delay: i * 0.03, duration: 0.18 }}
 						>
-							<span className="badge">{post.name}</span>
-							<span className="text-sm text-zinc-400">
-								сотрудников: {post._count?.Workers ?? 0}
-							</span>
+							<span className="badge">Должность</span>
+							<span className="font-medium">{post.name}</span>
+							<span className="text-sm text-zinc-400">{post._count?.Workers ?? 0} чел.</span>
 							<div className="ml-auto flex gap-1">
-								<button className="btn-icon" title="Переименовать" onClick={() => rename(post)}>
+								<button
+									className="btn-icon !p-1.5"
+									title="Переименовать"
+									onClick={() => rename(post)}
+								>
 									<Pencil className="w-4 h-4" />
 								</button>
-								<button className="btn-icon hover:!bg-red-50 hover:!text-red-600" title="Удалить" onClick={() => remove(post)}>
+								<button
+									className="btn-icon !p-1.5 hover:!bg-red-50 hover:!text-red-600"
+									title="Удалить"
+									onClick={() => remove(post)}
+								>
 									<Trash2 className="w-4 h-4" />
 								</button>
 							</div>

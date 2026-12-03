@@ -9,6 +9,7 @@ import departmentRoutes from './app/departments/departments.routes.js'
 import categoryRoutes from './app/categories/categories.routes.js'
 import itemRoutes from './app/items/items.routes.js'
 import postRoutes from './app/posts/posts.routes.js'
+import productRoutes from './app/products/products.routes.js'
 
 
 const app = express()
@@ -23,6 +24,7 @@ async function main() {
 	app.use('/api/categories', categoryRoutes)
 	app.use('/api/items', itemRoutes)
 	app.use('/api/posts', postRoutes)
+	app.use('/api/products', productRoutes)
 
 	app.use(notFound)
 	app.use(errorHandler)

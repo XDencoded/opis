@@ -135,7 +135,7 @@ export const getWorkers = asyncHandler(async (req, res) => {
 //@route    POST /api/departments/:id/workers
 //@access   Private
 export const createWorker = asyncHandler(async (req, res) => {
-	const { firstName, lastName, patronymic, postId } = req.body
+	const { firstName, lastName, patronymic, postId, isChief } = req.body
 
 	if (!firstName || !lastName) {
 		res.status(400)
@@ -167,6 +167,7 @@ export const createWorker = asyncHandler(async (req, res) => {
 			firstName,
 			lastName,
 			patronymic: patronymic ?? '',
+			isChief: isChief === true,
 			postId: postId ? +postId : null,
 			departmentId: +req.params.id
 		},
@@ -181,7 +182,7 @@ export const createWorker = asyncHandler(async (req, res) => {
 //@route    PUT /api/departments/:id/workers/:workerId
 //@access   Private
 export const putWorker = asyncHandler(async (req, res) => {
-	const { firstName, lastName, patronymic, postId } = req.body
+	const { firstName, lastName, patronymic, postId, isChief } = req.body
 
 	const worker = await prisma.worker.findUnique({
 		where: { id: +req.params.workerId }
@@ -213,6 +214,7 @@ export const putWorker = asyncHandler(async (req, res) => {
 			firstName: firstName ?? worker.firstName,
 			lastName: lastName ?? worker.lastName,
 			patronymic: patronymic ?? worker.patronymic,
+			isChief: isChief === undefined ? worker.isChief : isChief === true,
 			postId:
 				postId === undefined
 					? worker.postId
