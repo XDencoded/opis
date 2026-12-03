@@ -23,7 +23,7 @@ export const getProducts = asyncHandler(async (req, res) => {
 //@route    POST /api/products
 //@access   Private
 export const createProduct = asyncHandler(async (req, res) => {
-	const { name, categoryId } = req.body
+	const { name, categoryId, quantity } = req.body
 
 	if (!name || !categoryId) {
 		res.status(400)
@@ -39,13 +39,31 @@ export const createProduct = asyncHandler(async (req, res) => {
 		throw new Error('Category not found')
 	}
 
+	const count = Math.max(1, Math.min(+quantity || 1, 500))
+
 	try {
-		const product = await prisma.product.create({
-			data: {
-				name: name.trim(),
-				categoryId: +categoryId
-			},
-			include: productInclude
+		const product = await prisma.$transaction(async tx => {
+			const created = await tx.product.create({
+				data: {
+					name: name.trim(),
+					categoryId: +categoryId
+				}
+			})
+
+			if (count > 1) {
+				await tx.item.createMany({
+					data: Array.from({ length: count }, () => ({ productId: created.id }))
+				})
+			} else {
+				await tx.item.create({
+					data: { productId: created.id }
+				})
+			}
+
+			return tx.product.findUnique({
+				where: { id: created.id },
+				include: productInclude
+			})
 		})
 		res.status(201).json(product)
 	} catch (error) {

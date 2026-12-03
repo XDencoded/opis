@@ -1,20 +1,18 @@
 import { useState } from 'react'
-import { Zap } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 
 import { api } from '../../lib/api'
-import type { Category, WorkerOption } from '../../types'
+import type { Product, WorkerOption } from '../../types'
 
 interface QuickAddFormProps {
-	categories: Category[]
+	products: Product[]
 	workers: WorkerOption[]
 	onCreated: () => void
 	onError: (message: string) => void
 }
 
 const emptyForm = {
-	productName: '',
-	categoryId: '',
-	quantity: '1',
+	productId: '',
 	sku: '',
 	comment: '',
 	workerId: '',
@@ -22,22 +20,19 @@ const emptyForm = {
 	isOff: false
 }
 
-export function QuickAddForm({ categories, workers, onCreated, onError }: QuickAddFormProps) {
+export function QuickAddForm({ products, workers, onCreated, onError }: QuickAddFormProps) {
 	const [form, setForm] = useState(emptyForm)
 	const [busy, setBusy] = useState(false)
 
-	const quantity = Math.max(1, Math.min(+form.quantity || 1, 500))
-	const ready = form.productName.trim() && form.categoryId && !busy
+	const ready = form.productId && !busy
 
 	const submit = async () => {
 		if (!ready) return
 		setBusy(true)
 		try {
-			await api.items.bulk({
-				productName: form.productName.trim(),
-				categoryId: +form.categoryId,
-				quantity,
-				sku: quantity === 1 ? form.sku.trim() || undefined : undefined,
+			await api.items.create({
+				productId: +form.productId,
+				sku: form.sku.trim() || undefined,
 				comment: form.comment.trim() || undefined,
 				workerId: form.workerId ? +form.workerId : null,
 				responsibleId: form.responsibleId ? +form.responsibleId : null,
@@ -55,46 +50,31 @@ export function QuickAddForm({ categories, workers, onCreated, onError }: QuickA
 	return (
 		<div className="card p-4 mb-5 border-amber-200/70 bg-gradient-to-br from-amber-50/40 to-white">
 			<div className="text-sm font-medium text-zinc-700 mb-3 flex items-center gap-2">
-				<Zap className="w-4 h-4 text-amber-500" />
-				Быстрое добавление — название и количество
+				<ClipboardList className="w-4 h-4 text-amber-500" />
+				Добавить запись — выберите товар из справочника
 			</div>
 			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
-				<input
-					className="input"
-					value={form.productName}
-					placeholder="Название товара * (например, Моноблок)"
-					onChange={e => setForm({ ...form, productName: e.target.value })}
-				/>
 				<select
-					className="input"
-					value={form.categoryId}
-					onChange={e => setForm({ ...form, categoryId: e.target.value })}
+					className="input sm:col-span-2"
+					value={form.productId}
+					onChange={e => setForm({ ...form, productId: e.target.value })}
 				>
-					<option value="">Категория *</option>
-					{categories.map(category => (
-						<option key={category.id} value={category.id}>
-							{category.name}
+					<option value="">Товар * (создаётся на странице «Товары»)</option>
+					{products.map(product => (
+						<option key={product.id} value={product.id}>
+							{product.name}
+							{product.Category?.name ? ` — ${product.Category.name}` : ''}
 						</option>
 					))}
 				</select>
 				<input
 					className="input"
-					type="number"
-					min={1}
-					max={500}
-					value={form.quantity}
-					placeholder="Количество *"
-					onChange={e => setForm({ ...form, quantity: e.target.value })}
-				/>
-				<input
-					className="input"
 					value={form.sku}
-					placeholder={quantity === 1 ? 'Артикул (SKU)' : 'Артикул только для 1 шт.'}
-					disabled={quantity > 1}
+					placeholder="Артикул (SKU), необязательно"
 					onChange={e => setForm({ ...form, sku: e.target.value })}
 				/>
 				<input
-					className="input sm:col-span-2"
+					className="input"
 					value={form.comment}
 					placeholder="Комментарий (например: не работает кнопка)"
 					onChange={e => setForm({ ...form, comment: e.target.value })}
@@ -133,14 +113,19 @@ export function QuickAddForm({ categories, workers, onCreated, onError }: QuickA
 					Списан
 				</label>
 				<button
-					className="btn btn-primary justify-center sm:col-span-2 disabled:opacity-40 disabled:cursor-not-allowed"
+					className="btn btn-primary justify-center disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={!ready}
 					onClick={submit}
 				>
-					<Zap className="w-4 h-4" />
-					{busy ? 'Добавляю…' : `Добавить ${quantity > 1 ? `${quantity} шт.` : 'товар'}`}
+					<ClipboardList className="w-4 h-4" />
+					{busy ? 'Добавляю…' : 'Добавить в учёт'}
 				</button>
 			</div>
+			{products.length === 0 && (
+				<div className="text-xs text-zinc-500 mt-2">
+					Сначала добавьте товар с количеством на странице «Товары» — единицы появятся здесь.
+				</div>
+			)}
 		</div>
 	)
 }

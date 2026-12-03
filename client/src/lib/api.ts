@@ -4,6 +4,7 @@ import type {
 	DepartmentWithWorkers,
 	Item,
 	ItemBulkBody,
+	ItemCreateBody,
 	ItemUpdateBody,
 	Post,
 	Product,
@@ -98,10 +99,10 @@ export const api = {
 	},
 	products: {
 		list: () => request<Product[]>('/api/products'),
-		create: (name: string, categoryId: number) =>
+		create: (name: string, categoryId: number, quantity = 1) =>
 			request<Product>('/api/products', {
 				method: 'POST',
-				body: JSON.stringify({ name, categoryId })
+				body: JSON.stringify({ name, categoryId, quantity })
 			}),
 		update: (id: number, name: string, categoryId?: number) =>
 			request<Product>(`/api/products/${id}`, {
@@ -112,7 +113,7 @@ export const api = {
 	},
 	items: {
 		list: () => request<Item[]>('/api/items'),
-		create: (body: ItemBulkBody) =>
+		create: (body: ItemCreateBody) =>
 			request<Item>('/api/items', { method: 'POST', body: JSON.stringify(body) }),
 		bulk: (body: ItemBulkBody) =>
 			request<Item[]>('/api/items/bulk', { method: 'POST', body: JSON.stringify(body) }),

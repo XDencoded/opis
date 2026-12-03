@@ -24,15 +24,18 @@ export function ProductsScreen({ onError }: Props) {
 	const { data, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
 	const [categoryId, setCategoryId] = useState('')
+	const [quantity, setQuantity] = useState('1')
 
 	const products = data?.products ?? []
 	const categories = data?.categories ?? []
+	const count = Math.max(1, Math.min(+quantity || 1, 500))
 
 	const add = async () => {
 		if (!name.trim() || !categoryId) return
 		try {
-			await api.products.create(name.trim(), +categoryId)
+			await api.products.create(name.trim(), +categoryId, count)
 			setName('')
+			setQuantity('1')
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -69,7 +72,7 @@ export function ProductsScreen({ onError }: Props) {
 		<div>
 			<PageHeader
 				title="Товары"
-				subtitle="Справочник названий товаров. Единицы создаются на странице «Учёт»."
+				subtitle="Справочник товаров: название, категория и количество — единицы сразу появятся в «Учёте»."
 			/>
 
 			<div className="card p-4 mb-5 flex items-center gap-3 flex-wrap">
@@ -92,13 +95,22 @@ export function ProductsScreen({ onError }: Props) {
 						</option>
 					))}
 				</select>
+				<input
+					className="input min-w-24"
+					type="number"
+					min={1}
+					max={500}
+					value={quantity}
+					placeholder="Кол-во"
+					onChange={e => setQuantity(e.target.value)}
+				/>
 				<button
 					className="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={!name.trim() || !categoryId}
 					onClick={add}
 				>
 					<Plus className="w-4 h-4" />
-					Добавить товар
+					{count > 1 ? `Добавить (${count} шт.)` : 'Добавить товар'}
 				</button>
 			</div>
 

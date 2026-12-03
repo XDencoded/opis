@@ -75,7 +75,7 @@ export function ItemsScreen({ onError }: Props) {
 			</PageHeader>
 
 			<QuickAddForm
-				categories={categories}
+				products={products}
 				workers={workers}
 				onCreated={load}
 				onError={onError}

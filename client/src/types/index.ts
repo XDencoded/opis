@@ -67,16 +67,19 @@ export interface WorkerOption extends Worker {
 
 export type WriteOffStatus = 'all' | 'onBalance' | 'writtenOff'
 
-export interface ItemBulkBody {
-	productName?: string
-	productId?: number
-	categoryId?: number
-	quantity?: number
+export interface ItemCreateBody {
+	productId: number
 	sku?: string
 	comment?: string
 	workerId?: number | null
 	responsibleId?: number | null
 	isOff?: boolean
+}
+
+export interface ItemBulkBody extends ItemCreateBody {
+	productName?: string
+	categoryId?: number
+	quantity?: number
 }
 
 export interface ItemUpdateBody {
