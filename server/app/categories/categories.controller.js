@@ -9,7 +9,7 @@ export const getCategories = asyncHandler(async (req, res) => {
 		orderBy: { id: 'asc' },
 		include: {
 			_count: {
-				select: { Items: true }
+				select: { Products: true }
 			}
 		}
 	})
