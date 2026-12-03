@@ -355,14 +355,24 @@ export function ItemsPage({ onError }: Props) {
 								>
 									<td className="px-4 py-3">
 										{editing ? (
-											<input
-												className="input min-w-44"
-												value={editForm.name}
-												placeholder="Название"
-												onChange={e =>
-													setEditForm({ ...editForm, name: e.target.value })
-												}
-											/>
+											<div className="flex flex-col gap-1.5">
+												<input
+													className="input min-w-44"
+													value={editForm.name}
+													placeholder="Название"
+													onChange={e =>
+														setEditForm({ ...editForm, name: e.target.value })
+													}
+												/>
+												<input
+													className="input min-w-44"
+													value={editForm.description}
+													placeholder="Описание"
+													onChange={e =>
+														setEditForm({ ...editForm, description: e.target.value })
+													}
+												/>
+											</div>
 										) : (
 											<div className="flex items-center gap-2.5">
 												<span
