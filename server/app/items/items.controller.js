@@ -23,7 +23,7 @@ export const getItems = asyncHandler(async (req, res) => {
 //@route    POST /api/items
 //@access   Private
 export const createItem = asyncHandler(async (req, res) => {
-	const { name, categoryId, needsInventoryNumber, stockQuantity } = req.body
+	const { name, categoryId, needsInventoryNumber, stockQuantity, description } = req.body
 
 	if (!name) {
 		res.status(400)
@@ -44,6 +44,7 @@ export const createItem = asyncHandler(async (req, res) => {
 	const item = await prisma.item.create({
 		data: {
 			name: name.trim(),
+			description: description?.trim() || '',
 			categoryId: categoryId ? +categoryId : null,
 			needsInventoryNumber: needsInventoryNumber === true,
 			stockQuantity: Math.max(0, +stockQuantity || 0)
@@ -57,7 +58,7 @@ export const createItem = asyncHandler(async (req, res) => {
 //@route    PUT /api/items/:id
 //@access   Private
 export const putItem = asyncHandler(async (req, res) => {
-	const { name, categoryId, needsInventoryNumber, stockQuantity } = req.body
+	const { name, categoryId, needsInventoryNumber, stockQuantity, description } = req.body
 
 	const existingItem = await prisma.item.findUnique({
 		where: { id: +req.params.id }
@@ -87,6 +88,10 @@ export const putItem = asyncHandler(async (req, res) => {
 		where: { id: existingItem.id },
 		data: {
 			name: name?.trim() ?? existingItem.name,
+			description:
+				description === undefined
+					? existingItem.description
+					: description?.trim() || '',
 			categoryId:
 				categoryId === undefined
 					? existingItem.categoryId

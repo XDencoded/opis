@@ -10,7 +10,7 @@ interface UnitAddFormProps {
 	onError: (message: string) => void
 }
 
-const emptyForm = { itemId: '', inventoryNumber: '', serialNumber: '', location: '' }
+const emptyForm = { itemId: '', inventoryNumber: '', serialNumber: '', location: '', comment: '' }
 
 export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
 	const [form, setForm] = useState(emptyForm)
@@ -24,7 +24,8 @@ export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
 				itemId: +form.itemId,
 				inventoryNumber: form.inventoryNumber.trim() || undefined,
 				serialNumber: form.serialNumber.trim() || undefined,
-				location: form.location.trim() || undefined
+				location: form.location.trim() || undefined,
+				comment: form.comment.trim() || undefined
 			})
 			setForm(emptyForm)
 			onCreated()
@@ -40,7 +41,7 @@ export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
 			<div className="text-sm font-medium text-zinc-700 mb-3">
 				Добавить экземпляр в учёт
 			</div>
-			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2">
+			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2">
 				<select
 					className="input"
 					value={form.itemId}
@@ -71,6 +72,12 @@ export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
 					value={form.location}
 					placeholder="Кабинет / место"
 					onChange={e => setForm({ ...form, location: e.target.value })}
+				/>
+				<input
+					className="input"
+					value={form.comment}
+					placeholder="Комментарий"
+					onChange={e => setForm({ ...form, comment: e.target.value })}
 				/>
 				<button
 					className="btn btn-primary justify-center disabled:opacity-40 disabled:cursor-not-allowed"

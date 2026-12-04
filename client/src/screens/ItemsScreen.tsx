@@ -23,6 +23,7 @@ export function ItemsScreen({ onError }: Props) {
 	}, [])
 	const { data, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
+	const [description, setDescription] = useState('')
 	const [categoryId, setCategoryId] = useState('')
 	const [stockQuantity, setStockQuantity] = useState('0')
 	const [needsInventoryNumber, setNeedsInventoryNumber] = useState(true)
@@ -35,11 +36,13 @@ export function ItemsScreen({ onError }: Props) {
 		try {
 			await api.items.create({
 				name: name.trim(),
+				description: description.trim(),
 				categoryId: categoryId ? +categoryId : null,
 				needsInventoryNumber,
 				stockQuantity: Math.max(0, +stockQuantity || 0)
 			})
 			setName('')
+			setDescription('')
 			setStockQuantity('0')
 			await load()
 		} catch (e) {
@@ -49,9 +52,15 @@ export function ItemsScreen({ onError }: Props) {
 
 	const edit = async (item: Item) => {
 		const newName = prompt('Новое название товара', item.name)
-		if (!newName || newName === item.name) return
+		if (!newName) return
+		const newDescription = prompt('Описание товара', item.description)
+		if (newDescription === null) return
+		if (newName === item.name && newDescription.trim() === item.description) return
 		try {
-			await api.items.update(item.id, { name: newName.trim() })
+			await api.items.update(item.id, {
+				name: newName.trim(),
+				description: newDescription.trim()
+			})
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -81,6 +90,13 @@ export function ItemsScreen({ onError }: Props) {
 					value={name}
 					placeholder="Название товара * (например, Мышь Defender)"
 					onChange={e => setName(e.target.value)}
+					onKeyDown={e => e.key === 'Enter' && add()}
+				/>
+				<input
+					className="input flex-1 min-w-48"
+					value={description}
+					placeholder="Описание товара"
+					onChange={e => setDescription(e.target.value)}
 					onKeyDown={e => e.key === 'Enter' && add()}
 				/>
 				<select

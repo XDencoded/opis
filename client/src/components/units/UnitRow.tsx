@@ -47,6 +47,7 @@ export function UnitRow({
 		inventoryNumber: unit.inventoryNumber ?? '',
 		serialNumber: unit.serialNumber ?? '',
 		location: unit.location ?? '',
+		comment: unit.comment ?? '',
 		employeeId: ''
 	})
 
@@ -68,6 +69,7 @@ export function UnitRow({
 			inventoryNumber: unit.inventoryNumber ?? '',
 			serialNumber: unit.serialNumber ?? '',
 			location: unit.location ?? '',
+			comment: unit.comment ?? '',
 			employeeId: ''
 		})
 		setEditing(true)
@@ -81,7 +83,8 @@ export function UnitRow({
 				itemId: +form.itemId,
 				inventoryNumber: form.inventoryNumber.trim() || null,
 				serialNumber: form.serialNumber.trim() || null,
-				location: form.location.trim() || null
+				location: form.location.trim() || null,
+				comment: form.comment.trim() || null
 			})
 			setEditing(false)
 			onChanged()
@@ -157,6 +160,11 @@ export function UnitRow({
 							{unit.Item?.Category?.name && (
 								<div className="text-xs text-zinc-400">
 									{unit.Item.Category.name}
+								</div>
+							)}
+							{unit.comment && (
+								<div className="text-xs text-zinc-400 italic truncate max-w-56" title={unit.comment}>
+									{unit.comment}
 								</div>
 							)}
 						</div>
@@ -256,7 +264,7 @@ export function UnitRow({
 			{editing && (
 				<tr className="bg-blue-50/30">
 					<td colSpan={6} className="px-4 pb-4">
-						<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2 mb-3">
+						<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2 mb-3">
 							<select
 								className="input"
 								value={form.itemId}
@@ -286,6 +294,12 @@ export function UnitRow({
 								value={form.location}
 								placeholder="Кабинет / место"
 								onChange={e => setForm({ ...form, location: e.target.value })}
+							/>
+							<input
+								className="input"
+								value={form.comment}
+								placeholder="Комментарий"
+								onChange={e => setForm({ ...form, comment: e.target.value })}
 							/>
 							<select
 								className="input"

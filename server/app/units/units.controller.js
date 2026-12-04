@@ -39,7 +39,7 @@ export const getUnits = asyncHandler(async (req, res) => {
 //@route    POST /api/units
 //@access   Private
 export const createUnit = asyncHandler(async (req, res) => {
-	const { itemId, inventoryNumber, serialNumber, location } = req.body
+	const { itemId, inventoryNumber, serialNumber, location, comment } = req.body
 
 	if (!itemId) {
 		res.status(400)
@@ -61,7 +61,8 @@ export const createUnit = asyncHandler(async (req, res) => {
 				itemId: +itemId,
 				inventoryNumber: inventoryNumber?.trim() || null,
 				serialNumber: serialNumber?.trim() || null,
-				location: location?.trim() || null
+				location: location?.trim() || null,
+				comment: comment?.trim() || null
 			},
 			include: unitInclude
 		})
@@ -79,7 +80,7 @@ export const createUnit = asyncHandler(async (req, res) => {
 //@route    PUT /api/units/:id
 //@access   Private
 export const putUnit = asyncHandler(async (req, res) => {
-	const { itemId, inventoryNumber, serialNumber, location } = req.body
+	const { itemId, inventoryNumber, serialNumber, location, comment } = req.body
 
 	const existingUnit = await prisma.unit.findUnique({
 		where: { id: +req.params.id }
@@ -117,7 +118,11 @@ export const putUnit = asyncHandler(async (req, res) => {
 				location:
 					location === undefined
 						? existingUnit.location
-						: location?.trim() || null
+						: location?.trim() || null,
+				comment:
+					comment === undefined
+						? existingUnit.comment
+						: comment?.trim() || null
 			},
 			include: unitInclude
 		})

@@ -52,6 +52,7 @@ model ItemCategory {
 model Item {
   id                   Int    @id @default(autoincrement())
   name                 String
+  description          String @default("") @map("description")
   categoryId           Int?   @map("category_id")
   needsInventoryNumber Boolean @default(false) @map("needs_inventory_number")
   stockQuantity        Int    @default(0) @map("stock_quantity")
@@ -73,6 +74,7 @@ model Unit {
   isWrittenOff    Boolean   @default(false) @map("is_written_off")
   issuedTo        Int?      @map("issued_to")
   location        String?
+  comment         String?   @map("comment")
   issuedAt        DateTime? @map("issued_at") @db.Date
   createdAt       DateTime  @default(now()) @map("created_at") @db.Date
 

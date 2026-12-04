@@ -41,6 +41,7 @@ export interface Category {
 export interface Item {
 	id: number
 	name: string
+	description: string
 	categoryId: number | null
 	needsInventoryNumber: boolean
 	stockQuantity: number
@@ -57,6 +58,7 @@ export interface Unit {
 	itemId: number
 	inventoryNumber: string | null
 	serialNumber: string | null
+	comment: string | null
 	isIssued: boolean
 	isBroken: boolean
 	isWrittenOff: boolean
@@ -111,6 +113,7 @@ export interface EmployeeUpdateBody {
 
 export interface ItemCreateBody {
 	name: string
+	description?: string
 	categoryId?: number | null
 	needsInventoryNumber?: boolean
 	stockQuantity?: number
@@ -123,6 +126,7 @@ export interface UnitCreateBody {
 	inventoryNumber?: string
 	serialNumber?: string
 	location?: string
+	comment?: string
 }
 
 export interface UnitUpdateBody {
@@ -130,6 +134,7 @@ export interface UnitUpdateBody {
 	inventoryNumber?: string | null
 	serialNumber?: string | null
 	location?: string | null
+	comment?: string | null
 }
 
 export interface MovementBody {
