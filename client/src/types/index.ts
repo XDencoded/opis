@@ -45,6 +45,7 @@ export interface Item {
 	categoryId: number | null
 	needsInventoryNumber: boolean
 	stockQuantity: number
+	issuedCount?: number
 	Category?: Category | null
 	_count?: {
 		Units: number

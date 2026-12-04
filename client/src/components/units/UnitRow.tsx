@@ -53,6 +53,8 @@ export function UnitRow({
 	})
 
 	const categoryColor = getDepartmentColor(unit.Item?.categoryId ?? 0)
+	const selectedEditItem = items.find(item => item.id === +form.itemId)
+	const editItemNeedsInventory = selectedEditItem?.needsInventoryNumber ?? false
 	const holder = employees.find(e => e.id === unit.issuedTo)
 	const holderColor = holder ? getDepartmentColor(holder.departmentId ?? 0) : null
 
@@ -77,11 +79,19 @@ export function UnitRow({
 
 	const save = async () => {
 		if (busy) return
+		if (editItemNeedsInventory && !form.inventoryNumber.trim()) {
+			onError(
+				`Для товара «${selectedEditItem?.name ?? ''}» обязателен инвентарный номер (штучный учёт)`
+			)
+			return
+		}
 		setBusy(true)
 		try {
 			await api.units.update(unit.id, {
 				itemId: +form.itemId,
-				inventoryNumber: form.inventoryNumber.trim() || null,
+				inventoryNumber: editItemNeedsInventory
+					? form.inventoryNumber.trim() || null
+					: null,
 				location: form.location.trim() || null,
 				comment: form.comment.trim() || null
 			})
@@ -272,16 +282,20 @@ export function UnitRow({
 									))}
 								</select>
 							</label>
-							<label className="block">
-								<span className="block text-xs font-medium text-zinc-500 mb-1">
-									Инвентарный номер
-								</span>
-								<input
-									className="input"
-									value={form.inventoryNumber}
-									onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
-								/>
-							</label>
+							{editItemNeedsInventory && (
+								<label className="block">
+									<span className="block text-xs font-medium text-zinc-500 mb-1">
+										Инвентарный номер *
+									</span>
+									<input
+										className="input font-mono"
+										value={form.inventoryNumber}
+										onChange={e =>
+											setForm({ ...form, inventoryNumber: e.target.value })
+										}
+									/>
+								</label>
+							)}
 							<label className="block">
 								<span className="block text-xs font-medium text-zinc-500 mb-1">
 									Кабинет / место
@@ -325,10 +339,21 @@ export function UnitRow({
 								</select>
 							</label>
 						</div>
+						{!editItemNeedsInventory && selectedEditItem && (
+							<div className="text-xs text-zinc-500 mb-2">
+								Учёт по количеству: выдача спишет 1 шт со склада (осталось{' '}
+								{selectedEditItem.stockQuantity}), возврат вернёт
+							</div>
+						)}
 						<div className="flex flex-wrap gap-2 text-xs">
 							<button
 								className="btn btn-ghost !py-1.5 text-emerald-700"
 								disabled={busy || unit.isIssued || unit.isWrittenOff}
+								title={
+									unit.isIssued
+										? 'Экземпляр уже выдан — сначала верните его'
+										: 'Выберите сотрудника в поле выше'
+								}
 								onClick={() => move('issue')}
 							>
 								<ArrowRightCircle className="w-3.5 h-3.5" />

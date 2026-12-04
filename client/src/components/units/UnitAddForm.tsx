@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Info, Plus, TriangleAlert } from 'lucide-react'
 
 import { api } from '../../lib/api'
 import type { Department, EmployeeOption, Item } from '../../types'
@@ -24,13 +24,25 @@ export function UnitAddForm({
 	const [form, setForm] = useState(emptyForm)
 	const [busy, setBusy] = useState(false)
 
+	const selectedItem = items.find(item => item.id === +form.itemId)
+	const isInventoryItem = selectedItem?.needsInventoryNumber ?? false
+	const stockLeft = selectedItem?.stockQuantity ?? 0
+
 	const add = async () => {
 		if (!form.itemId || busy) return
+		if (isInventoryItem && selectedItem && !form.inventoryNumber.trim()) {
+			onError(
+				`Для товара «${selectedItem.name}» обязателен инвентарный номер (штучный учёт)`
+			)
+			return
+		}
 		setBusy(true)
 		try {
 			await api.units.create({
 				itemId: +form.itemId,
-				inventoryNumber: form.inventoryNumber.trim() || undefined,
+				inventoryNumber: isInventoryItem
+					? form.inventoryNumber.trim()
+					: undefined,
 				location: form.employeeId ? undefined : form.location.trim() || undefined,
 				comment: form.comment.trim() || undefined,
 				employeeId: form.employeeId ? +form.employeeId : undefined
@@ -44,12 +56,14 @@ export function UnitAddForm({
 		}
 	}
 
+	const outOfStock = !!selectedItem && !isInventoryItem && stockLeft < 1
+
 	return (
 		<div className="card p-4 mb-5 border-amber-200/70 bg-gradient-to-br from-amber-50/40 to-white">
 			<div className="text-sm font-medium text-zinc-700 mb-3">
 				Добавить экземпляр в учёт
 			</div>
-			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
+			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-start">
 				<label className="block">
 					<span className="block text-xs font-medium text-zinc-500 mb-1">Товар *</span>
 					<select
@@ -62,20 +76,36 @@ export function UnitAddForm({
 							<option key={item.id} value={item.id}>
 								{item.name}
 								{item.Category?.name ? ` — ${item.Category.name}` : ''}
+								{item.needsInventoryNumber
+									? ' (штучно)'
+									: ` (склад: ${item.stockQuantity})`}
 							</option>
 						))}
 					</select>
+					{selectedItem && (
+						<span className="flex items-center gap-1.5 text-xs text-zinc-500 mt-1.5">
+							<Info className="w-3.5 h-3.5 shrink-0" />
+							{isInventoryItem
+								? 'Штучный учёт: укажите инвентарный номер экземпляра'
+								: stockLeft < 1
+									? 'На складе 0 шт — пополните количество на странице «Товары»'
+									: `Учёт по количеству: со склада спишется 1 шт (осталось ${stockLeft})`}
+						</span>
+					)}
 				</label>
-				<label className="block">
-					<span className="block text-xs font-medium text-zinc-500 mb-1">
-						Инвентарный номер
-					</span>
-					<input
-						className="input"
-						value={form.inventoryNumber}
-						onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
-					/>
-				</label>
+				{isInventoryItem && (
+					<label className="block">
+						<span className="block text-xs font-medium text-zinc-500 mb-1">
+							Инвентарный номер *
+						</span>
+						<input
+							className="input font-mono"
+							placeholder="например 100011"
+							value={form.inventoryNumber}
+							onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
+						/>
+					</label>
+				)}
 				<label className="block">
 					<span className="block text-xs font-medium text-zinc-500 mb-1">
 						Кабинет / место
@@ -111,7 +141,7 @@ export function UnitAddForm({
 						value={form.employeeId}
 						onChange={e => setForm({ ...form, employeeId: e.target.value })}
 					>
-						<option value="">—</option>
+						<option value="">— оставить на складе</option>
 						{employees.map(employee => (
 							<option key={employee.id} value={employee.id}>
 								{employee.lastName} {employee.firstName}
@@ -122,11 +152,21 @@ export function UnitAddForm({
 				</label>
 				<button
 					className="btn btn-primary justify-center disabled:opacity-40 disabled:cursor-not-allowed"
-					disabled={!form.itemId || busy}
+					disabled={!form.itemId || busy || outOfStock}
 					onClick={add}
 				>
-					<Plus className="w-4 h-4" />
-					{busy ? 'Добавляю…' : 'Добавить'}
+					{outOfStock ? (
+						<TriangleAlert className="w-4 h-4" />
+					) : (
+						<Plus className="w-4 h-4" />
+					)}
+					{outOfStock
+						? 'Нет на складе'
+						: busy
+							? 'Добавляю…'
+							: form.employeeId
+								? 'Выдать со склада'
+								: 'Добавить'}
 				</button>
 			</div>
 			{items.length === 0 && (

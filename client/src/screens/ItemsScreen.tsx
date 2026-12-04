@@ -4,6 +4,7 @@ import {
 	Check,
 	Hash,
 	Layers,
+	ListOrdered,
 	Pencil,
 	Plus,
 	Trash2,
@@ -25,8 +26,57 @@ const emptyEditForm = {
 	name: '',
 	description: '',
 	categoryId: '',
-	needsInventoryNumber: true,
+	needsInventoryNumber: false,
 	stockQuantity: '0'
+}
+
+type TrackingMode = 'quantity' | 'inventory'
+
+function TrackingModePicker({
+	value,
+	onChange
+}: {
+	value: TrackingMode
+	onChange: (mode: TrackingMode) => void
+}) {
+	return (
+		<div className="grid grid-cols-2 gap-2 min-w-72">
+			<button
+				type="button"
+				className={`rounded-lg border p-3 text-left transition-colors ${
+					value === 'quantity'
+						? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
+						: 'border-zinc-200 bg-white hover:border-zinc-300'
+				}`}
+				onClick={() => onChange('quantity')}
+			>
+				<span className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+					<ListOrdered className="w-4 h-4" />
+					По количеству
+				</span>
+				<span className="block text-xs text-zinc-400 mt-1">
+					Мелочь без номеров: pens, коврики, флешки
+				</span>
+			</button>
+			<button
+				type="button"
+				className={`rounded-lg border p-3 text-left transition-colors ${
+					value === 'inventory'
+						? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
+						: 'border-zinc-200 bg-white hover:border-zinc-300'
+				}`}
+				onClick={() => onChange('inventory')}
+			>
+				<span className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+					<Hash className="w-4 h-4" />
+					Штучно
+				</span>
+				<span className="block text-xs text-zinc-400 mt-1">
+					Дорогая техника: каждому экземпляру — инв. номер
+				</span>
+			</button>
+		</div>
+	)
 }
 
 export function ItemsScreen({ onError }: Props) {
@@ -41,13 +91,14 @@ export function ItemsScreen({ onError }: Props) {
 	const [name, setName] = useState('')
 	const [description, setDescription] = useState('')
 	const [categoryId, setCategoryId] = useState('')
-	const [stockQuantity, setStockQuantity] = useState('0')
-	const [needsInventoryNumber, setNeedsInventoryNumber] = useState(true)
+	const [stockQuantity, setStockQuantity] = useState('1')
+	const [trackingMode, setTrackingMode] = useState<TrackingMode>('quantity')
 	const [editingId, setEditingId] = useState<number | null>(null)
 	const [editForm, setEditForm] = useState(emptyEditForm)
 
 	const items = data?.items ?? []
 	const categories = data?.categories ?? []
+	const needsInventoryNumber = trackingMode === 'inventory'
 
 	const add = async () => {
 		if (!name.trim()) return
@@ -57,11 +108,14 @@ export function ItemsScreen({ onError }: Props) {
 				description: description.trim(),
 				categoryId: categoryId ? +categoryId : null,
 				needsInventoryNumber,
-				stockQuantity: Math.max(0, +stockQuantity || 0)
+				stockQuantity: needsInventoryNumber
+					? 0
+					: Math.max(0, +stockQuantity || 0)
 			})
 			setName('')
 			setDescription('')
-			setStockQuantity('0')
+			setStockQuantity('1')
+			setTrackingMode('quantity')
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -91,7 +145,9 @@ export function ItemsScreen({ onError }: Props) {
 				description: editForm.description.trim(),
 				categoryId: editForm.categoryId ? +editForm.categoryId : null,
 				needsInventoryNumber: editForm.needsInventoryNumber,
-				stockQuantity: Math.max(0, +editForm.stockQuantity || 0)
+				stockQuantity: editForm.needsInventoryNumber
+					? 0
+					: Math.max(0, +editForm.stockQuantity || 0)
 			})
 			setEditingId(null)
 			await load()
@@ -114,10 +170,10 @@ export function ItemsScreen({ onError }: Props) {
 		<div>
 			<PageHeader
 				title="Товары"
-				subtitle="Номенклатура. Для техники дороже 10К включите инвентарные номера — экземпляры заводятся на странице «Учёт». Для мелочи укажите количество на складе."
+				subtitle="Номенклатура. Выберите режим учёта: «По количеству» — мелочь, счётчик на складе. «Штучно» — техника с инвентарными номерами, экземпляры заводятся на странице «Учёт»."
 			/>
 
-			<div className="card p-4 mb-5 flex items-end gap-3 flex-wrap">
+			<div className="card p-4 mb-5 flex items-start gap-3 flex-wrap">
 				<label className="block flex-1 min-w-48">
 					<span className="block text-xs font-medium text-zinc-500 mb-1">
 						Название товара *
@@ -155,25 +211,21 @@ export function ItemsScreen({ onError }: Props) {
 						))}
 					</select>
 				</label>
-				<label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-zinc-200 bg-white text-sm cursor-pointer">
-					<input
-						type="checkbox"
-						className="accent-zinc-900"
-						checked={needsInventoryNumber}
-						onChange={e => setNeedsInventoryNumber(e.target.checked)}
-					/>
-					Инв. номера
-				</label>
-				<label className="block min-w-24">
-					<span className="block text-xs font-medium text-zinc-500 mb-1">Кол-во</span>
-					<input
-						className="input"
-						type="number"
-						min={0}
-						value={stockQuantity}
-						onChange={e => setStockQuantity(e.target.value)}
-					/>
-				</label>
+				<TrackingModePicker value={trackingMode} onChange={setTrackingMode} />
+				{!needsInventoryNumber && (
+					<label className="block min-w-24">
+						<span className="block text-xs font-medium text-zinc-500 mb-1">
+							Кол-во на складе
+						</span>
+						<input
+							className="input"
+							type="number"
+							min={0}
+							value={stockQuantity}
+							onChange={e => setStockQuantity(e.target.value)}
+						/>
+					</label>
+				)}
 				<button
 					className="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={!name.trim()}
@@ -193,6 +245,8 @@ export function ItemsScreen({ onError }: Props) {
 					{items.map((item, i) => {
 						const color = getDepartmentColor(item.categoryId ?? 0)
 						const editing = editingId === item.id
+						const issued = item.issuedCount ?? 0
+						const totalUnits = item._count?.Units ?? 0
 						return (
 							<motion.div
 								key={item.id}
@@ -250,20 +304,22 @@ export function ItemsScreen({ onError }: Props) {
 												}
 											/>
 										</label>
-										<label className="flex items-center gap-2 text-sm cursor-pointer">
-											<input
-												type="checkbox"
-												className="accent-zinc-900"
-												checked={editForm.needsInventoryNumber}
-												onChange={e =>
+										<div>
+											<span className="block text-xs font-medium text-zinc-500 mb-1">
+												Режим учёта
+											</span>
+											<TrackingModePicker
+												value={
+													editForm.needsInventoryNumber ? 'inventory' : 'quantity'
+												}
+												onChange={mode =>
 													setEditForm({
 														...editForm,
-														needsInventoryNumber: e.target.checked
+														needsInventoryNumber: mode === 'inventory'
 													})
 												}
 											/>
-											Инвентарные номера
-										</label>
+										</div>
 										{!editForm.needsInventoryNumber && (
 											<label className="block">
 												<span className="block text-xs font-medium text-zinc-500 mb-1">
@@ -315,19 +371,24 @@ export function ItemsScreen({ onError }: Props) {
 															{item.Category.name}
 														</span>
 													)}
-													{item.needsInventoryNumber && (
-														<span className="badge border bg-zinc-100 text-zinc-600">
-															<Hash className="w-3 h-3" />
-															инв. №
-														</span>
-													)}
-													{!item.needsInventoryNumber && (
-														<span className="text-sm text-zinc-400">
-															на складе: {item.stockQuantity}
-														</span>
-													)}
-													<span className="text-sm text-zinc-400">
-														{item._count?.Units ?? 0} ед.
+													<span
+														className={`badge border ${
+															item.needsInventoryNumber
+																? 'bg-sky-50 text-sky-700'
+																: 'bg-zinc-100 text-zinc-600'
+														}`}
+													>
+														{item.needsInventoryNumber ? (
+															<>
+																<Hash className="w-3 h-3" />
+																штучно
+															</>
+														) : (
+															<>
+																<ListOrdered className="w-3 h-3" />
+																по количеству
+															</>
+														)}
 													</span>
 												</div>
 											</div>
@@ -337,6 +398,31 @@ export function ItemsScreen({ onError }: Props) {
 												{item.description}
 											</p>
 										)}
+										<div className="flex items-center gap-3 mt-3 text-sm">
+											{item.needsInventoryNumber ? (
+												<>
+													<span className="text-zinc-500">
+														экземпляров: <b className="text-zinc-800">{totalUnits}</b>
+													</span>
+													<span className="text-blue-600">
+														выдано: <b>{issued}</b>
+													</span>
+													<span className="text-emerald-600">
+														свободно:{' '}
+														<b>{totalUnits - issued}</b>
+													</span>
+												</>
+											) : (
+												<>
+													<span className="text-emerald-600">
+														на складе: <b>{item.stockQuantity}</b>
+													</span>
+													<span className="text-blue-600">
+														выдано: <b>{issued}</b>
+													</span>
+												</>
+											)}
+										</div>
 										<div className="flex gap-2 mt-4">
 											<button className="btn btn-ghost" onClick={() => startEdit(item)}>
 												<Pencil className="w-3.5 h-3.5" />

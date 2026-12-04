@@ -71,9 +71,9 @@ export function UnitsScreen({ onError }: Props) {
 		<div>
 			<PageHeader
 				title="Учёт"
-				subtitle="Экземпляры техники: выдача, возврат, поломки и списания."
+				subtitle="Экземпляры техники: выдача, возврат, поломки и списания. Для товаров «по количеству» остаток на складе считается на странице «Товары» — выдача здесь списывает 1 шт."
 			>
-				<span className="badge !bg-emerald-50 !text-emerald-700">На складе: {units.length - issued - writtenOff}</span>
+				<span className="badge !bg-emerald-50 !text-emerald-700">Свободные: {units.length - issued - writtenOff}</span>
 				<span className="badge !bg-blue-50 !text-blue-700">Выдано: {issued}</span>
 				<span className="badge !bg-amber-50 !text-amber-700">Сломано: {broken}</span>
 				<span className="badge !bg-red-50 !text-red-700">Списано: {writtenOff}</span>
