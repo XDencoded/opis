@@ -29,7 +29,7 @@ export function UnitsScreen({ onError }: Props) {
 			departmentName:
 				departments.find(d => d.id === employee.departmentId)?.name ?? ''
 		}))
-		return { units, items, categories, employees: employeeOptions }
+		return { units, items, categories, employees: employeeOptions, departments }
 	}, [])
 
 	const { data, load } = useCollection(fetcher, onError)
@@ -41,6 +41,7 @@ export function UnitsScreen({ onError }: Props) {
 	const items = data?.items ?? []
 	const categories = data?.categories ?? []
 	const employees = data?.employees ?? []
+	const departments = data?.departments ?? []
 
 	const filteredUnits = useMemo(
 		() =>
@@ -78,7 +79,13 @@ export function UnitsScreen({ onError }: Props) {
 				<span className="badge !bg-red-50 !text-red-700">Списано: {writtenOff}</span>
 			</PageHeader>
 
-			<UnitAddForm items={items} onCreated={load} onError={onError} />
+			<UnitAddForm
+				items={items}
+				departments={departments}
+				employees={employees}
+				onCreated={load}
+				onError={onError}
+			/>
 
 			<UnitFilters
 				employees={employees}
@@ -111,7 +118,6 @@ export function UnitsScreen({ onError }: Props) {
 						<tr className="bg-zinc-50 text-zinc-500 text-xs uppercase tracking-wide">
 							<th className="text-left px-4 py-3 font-semibold">Товар</th>
 							<th className="text-left px-4 py-3 font-semibold">Инв. №</th>
-							<th className="text-left px-4 py-3 font-semibold">Серийный №</th>
 							<th className="text-left px-4 py-3 font-semibold">У кого / Где</th>
 							<th className="text-left px-4 py-3 font-semibold">Статус</th>
 							<th className="px-4 py-3 w-28"></th>
@@ -120,7 +126,7 @@ export function UnitsScreen({ onError }: Props) {
 					<tbody className="divide-y divide-zinc-100">
 						{filteredUnits.length === 0 && (
 							<tr>
-								<td colSpan={6}>
+								<td colSpan={5}>
 									<EmptyState icon={ClipboardList} text="Экземпляры не найдены" />
 								</td>
 							</tr>
@@ -130,6 +136,7 @@ export function UnitsScreen({ onError }: Props) {
 								key={unit.id}
 								unit={unit}
 								items={items}
+								departments={departments}
 								employees={employees}
 								index={i}
 								onChanged={load}

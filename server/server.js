@@ -11,7 +11,6 @@ import positionRoutes from './app/positions/positions.routes.js'
 import categoryRoutes from './app/categories/categories.routes.js'
 import itemRoutes from './app/items/items.routes.js'
 import unitRoutes from './app/units/units.routes.js'
-import kitRoutes from './app/kits/kits.routes.js'
 import movementRoutes from './app/movements/movements.routes.js'
 
 
@@ -29,7 +28,6 @@ async function main() {
 	app.use('/api/categories', categoryRoutes)
 	app.use('/api/items', itemRoutes)
 	app.use('/api/units', unitRoutes)
-	app.use('/api/kits', kitRoutes)
 	app.use('/api/movements', movementRoutes)
 
 	app.use(notFound)

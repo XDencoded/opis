@@ -2,17 +2,25 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 
 import { api } from '../../lib/api'
-import type { Item } from '../../types'
+import type { Department, EmployeeOption, Item } from '../../types'
 
 interface UnitAddFormProps {
 	items: Item[]
+	departments: Department[]
+	employees: EmployeeOption[]
 	onCreated: () => void
 	onError: (message: string) => void
 }
 
-const emptyForm = { itemId: '', inventoryNumber: '', serialNumber: '', location: '', comment: '' }
+const emptyForm = { itemId: '', inventoryNumber: '', location: '', comment: '', employeeId: '' }
 
-export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
+export function UnitAddForm({
+	items,
+	departments,
+	employees,
+	onCreated,
+	onError
+}: UnitAddFormProps) {
 	const [form, setForm] = useState(emptyForm)
 	const [busy, setBusy] = useState(false)
 
@@ -23,9 +31,9 @@ export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
 			await api.units.create({
 				itemId: +form.itemId,
 				inventoryNumber: form.inventoryNumber.trim() || undefined,
-				serialNumber: form.serialNumber.trim() || undefined,
-				location: form.location.trim() || undefined,
-				comment: form.comment.trim() || undefined
+				location: form.employeeId ? undefined : form.location.trim() || undefined,
+				comment: form.comment.trim() || undefined,
+				employeeId: form.employeeId ? +form.employeeId : undefined
 			})
 			setForm(emptyForm)
 			onCreated()
@@ -41,44 +49,77 @@ export function UnitAddForm({ items, onCreated, onError }: UnitAddFormProps) {
 			<div className="text-sm font-medium text-zinc-700 mb-3">
 				Добавить экземпляр в учёт
 			</div>
-			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2">
-				<select
-					className="input"
-					value={form.itemId}
-					onChange={e => setForm({ ...form, itemId: e.target.value })}
-				>
-					<option value="">Товар * (из справочника «Товары»)</option>
-					{items.map(item => (
-						<option key={item.id} value={item.id}>
-							{item.name}
-							{item.Category?.name ? ` — ${item.Category.name}` : ''}
-						</option>
-					))}
-				</select>
-				<input
-					className="input"
-					value={form.inventoryNumber}
-					placeholder="Инвентарный номер"
-					onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
-				/>
-				<input
-					className="input"
-					value={form.serialNumber}
-					placeholder="Серийный номер"
-					onChange={e => setForm({ ...form, serialNumber: e.target.value })}
-				/>
-				<input
-					className="input"
-					value={form.location}
-					placeholder="Кабинет / место"
-					onChange={e => setForm({ ...form, location: e.target.value })}
-				/>
-				<input
-					className="input"
-					value={form.comment}
-					placeholder="Комментарий"
-					onChange={e => setForm({ ...form, comment: e.target.value })}
-				/>
+			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Товар *</span>
+					<select
+						className="input"
+						value={form.itemId}
+						onChange={e => setForm({ ...form, itemId: e.target.value })}
+					>
+						<option value="">Выберите товар</option>
+						{items.map(item => (
+							<option key={item.id} value={item.id}>
+								{item.name}
+								{item.Category?.name ? ` — ${item.Category.name}` : ''}
+							</option>
+						))}
+					</select>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Инвентарный номер
+					</span>
+					<input
+						className="input"
+						value={form.inventoryNumber}
+						onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
+					/>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Кабинет / место
+					</span>
+					<select
+						className="input"
+						value={departments.some(d => d.name === form.location) ? form.location : ''}
+						onChange={e => setForm({ ...form, location: e.target.value })}
+						disabled={!!form.employeeId}
+					>
+						<option value="">—</option>
+						{departments.map(department => (
+							<option key={department.id} value={department.name}>
+								{department.name}
+							</option>
+						))}
+					</select>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Комментарий</span>
+					<input
+						className="input"
+						value={form.comment}
+						onChange={e => setForm({ ...form, comment: e.target.value })}
+					/>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Сотрудник (выдать сразу)
+					</span>
+					<select
+						className="input"
+						value={form.employeeId}
+						onChange={e => setForm({ ...form, employeeId: e.target.value })}
+					>
+						<option value="">—</option>
+						{employees.map(employee => (
+							<option key={employee.id} value={employee.id}>
+								{employee.lastName} {employee.firstName}
+								{employee.departmentName ? ` (${employee.departmentName})` : ''}
+							</option>
+						))}
+					</select>
+				</label>
 				<button
 					className="btn btn-primary justify-center disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={!form.itemId || busy}

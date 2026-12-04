@@ -54,14 +54,18 @@ export function CategoriesScreen({ onError }: Props) {
 		<div>
 			<PageHeader title="Категории" subtitle="Категории, к которым относятся товары." />
 
-			<div className="card p-4 mb-5 flex items-center gap-3">
-				<input
-					className="input flex-1"
-					value={name}
-					placeholder="Название новой категории"
-					onChange={e => setName(e.target.value)}
-					onKeyDown={e => e.key === 'Enter' && add()}
-				/>
+			<div className="card p-4 mb-5 flex items-end gap-3">
+				<label className="block flex-1">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Название новой категории
+					</span>
+					<input
+						className="input"
+						value={name}
+						onChange={e => setName(e.target.value)}
+						onKeyDown={e => e.key === 'Enter' && add()}
+					/>
+				</label>
 				<button className="btn btn-primary" onClick={add}>
 					<Plus className="w-4 h-4" />
 					Добавить категорию

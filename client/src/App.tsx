@@ -8,7 +8,6 @@ import { DepartmentsScreen } from './screens/DepartmentsScreen'
 import { EmployeesScreen } from './screens/EmployeesScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { ItemsScreen } from './screens/ItemsScreen'
-import { KitsScreen } from './screens/KitsScreen'
 import { MovementsScreen } from './screens/MovementsScreen'
 import { PositionsScreen } from './screens/PositionsScreen'
 import { UnitsScreen } from './screens/UnitsScreen'
@@ -25,7 +24,6 @@ export default function App() {
 		categories: <CategoriesScreen onError={setError} />,
 		items: <ItemsScreen onError={setError} />,
 		units: <UnitsScreen onError={setError} />,
-		kits: <KitsScreen onError={setError} />,
 		movements: <MovementsScreen onError={setError} />
 	}
 

@@ -68,7 +68,6 @@ model Unit {
   id              Int       @id @default(autoincrement())
   itemId          Int       @map("item_id")
   inventoryNumber String?   @unique @map("inventory_number")
-  serialNumber    String?   @map("serial_number")
   isIssued        Boolean   @default(false) @map("is_issued")
   isBroken        Boolean   @default(false) @map("is_broken")
   isWrittenOff    Boolean   @default(false) @map("is_written_off")
@@ -81,31 +80,12 @@ model Unit {
   Item      Item            @relation(fields: [itemId], references: [id])
   Holder    Employee?       @relation("UnitHolder", fields: [issuedTo], references: [id])
   Movements Movement[]
-  KitParts  KitComponent[]
 
   @@index([itemId])
   @@index([issuedTo])
   @@map("units")
 }
 
-model Kit {
-  id         Int            @id @default(autoincrement())
-  name       String
-  Components KitComponent[]
-
-  @@map("kits")
-}
-
-model KitComponent {
-  kitId  Int @map("kit_id")
-  unitId Int @map("unit_id")
-
-  Kit  Kit  @relation(fields: [kitId], references: [id], onDelete: Cascade)
-  Unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
-
-  @@id([kitId, unitId])
-  @@map("kit_components")
-}
 
 model Movement {
   id         Int      @id @default(autoincrement())

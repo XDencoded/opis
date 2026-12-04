@@ -39,7 +39,7 @@ export const getUnits = asyncHandler(async (req, res) => {
 //@route    POST /api/units
 //@access   Private
 export const createUnit = asyncHandler(async (req, res) => {
-	const { itemId, inventoryNumber, serialNumber, location, comment } = req.body
+	const { itemId, inventoryNumber, location, comment, employeeId } = req.body
 
 	if (!itemId) {
 		res.status(400)
@@ -55,17 +55,33 @@ export const createUnit = asyncHandler(async (req, res) => {
 		throw new Error('Item not found')
 	}
 
+	if (employeeId) {
+		await assertEmployeeExists(res, employeeId)
+	}
+
 	try {
 		const unit = await prisma.unit.create({
 			data: {
 				itemId: +itemId,
 				inventoryNumber: inventoryNumber?.trim() || null,
-				serialNumber: serialNumber?.trim() || null,
-				location: location?.trim() || null,
-				comment: comment?.trim() || null
+				location: employeeId ? null : location?.trim() || null,
+				comment: comment?.trim() || null,
+				...(employeeId
+					? { isIssued: true, issuedTo: +employeeId, issuedAt: new Date() }
+					: {})
 			},
 			include: unitInclude
 		})
+		if (employeeId) {
+			await prisma.movement.create({
+				data: {
+					unitId: unit.id,
+					action: 'issue',
+					employeeId: +employeeId
+				}
+			})
+		}
+
 		res.status(201).json(unit)
 	} catch (error) {
 		if (error.code === 'P2002') {
@@ -80,7 +96,7 @@ export const createUnit = asyncHandler(async (req, res) => {
 //@route    PUT /api/units/:id
 //@access   Private
 export const putUnit = asyncHandler(async (req, res) => {
-	const { itemId, inventoryNumber, serialNumber, location, comment } = req.body
+	const { itemId, inventoryNumber, location, comment } = req.body
 
 	const existingUnit = await prisma.unit.findUnique({
 		where: { id: +req.params.id }
@@ -111,10 +127,6 @@ export const putUnit = asyncHandler(async (req, res) => {
 					inventoryNumber === undefined
 						? existingUnit.inventoryNumber
 						: inventoryNumber?.trim() || null,
-				serialNumber:
-					serialNumber === undefined
-						? existingUnit.serialNumber
-						: serialNumber?.trim() || null,
 				location:
 					location === undefined
 						? existingUnit.location

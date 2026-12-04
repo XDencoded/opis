@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 
 import { api } from '../../lib/api'
-import type { EmployeeOption, Item, Unit } from '../../types'
+import type { Department, EmployeeOption, Item, Unit } from '../../types'
 import { cn } from '../../lib/cn'
 import { getDepartmentColor } from '../../lib/colors'
 import { Avatar } from '../ui/Avatar'
@@ -24,6 +24,7 @@ import { Avatar } from '../ui/Avatar'
 interface UnitRowProps {
 	unit: Unit
 	items: Item[]
+	departments: Department[]
 	employees: EmployeeOption[]
 	index: number
 	onChanged: () => void
@@ -34,6 +35,7 @@ interface UnitRowProps {
 export function UnitRow({
 	unit,
 	items,
+	departments,
 	employees,
 	index,
 	onChanged,
@@ -45,7 +47,6 @@ export function UnitRow({
 	const [form, setForm] = useState({
 		itemId: String(unit.itemId),
 		inventoryNumber: unit.inventoryNumber ?? '',
-		serialNumber: unit.serialNumber ?? '',
 		location: unit.location ?? '',
 		comment: unit.comment ?? '',
 		employeeId: ''
@@ -67,7 +68,6 @@ export function UnitRow({
 		setForm({
 			itemId: String(unit.itemId),
 			inventoryNumber: unit.inventoryNumber ?? '',
-			serialNumber: unit.serialNumber ?? '',
 			location: unit.location ?? '',
 			comment: unit.comment ?? '',
 			employeeId: ''
@@ -82,7 +82,6 @@ export function UnitRow({
 			await api.units.update(unit.id, {
 				itemId: +form.itemId,
 				inventoryNumber: form.inventoryNumber.trim() || null,
-				serialNumber: form.serialNumber.trim() || null,
 				location: form.location.trim() || null,
 				comment: form.comment.trim() || null
 			})
@@ -181,13 +180,6 @@ export function UnitRow({
 					)}
 				</td>
 				<td className="px-4 py-3">
-					{unit.serialNumber ? (
-						<span className="text-xs font-mono text-zinc-500">{unit.serialNumber}</span>
-					) : (
-						<span className="text-zinc-300">—</span>
-					)}
-				</td>
-				<td className="px-4 py-3">
 					{unit.isIssued && holder ? (
 						<span className="inline-flex items-center gap-2">
 							<Avatar
@@ -263,56 +255,75 @@ export function UnitRow({
 			</motion.tr>
 			{editing && (
 				<tr className="bg-blue-50/30">
-					<td colSpan={6} className="px-4 pb-4">
-						<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2 mb-3">
-							<select
-								className="input"
-								value={form.itemId}
-								onChange={e => setForm({ ...form, itemId: e.target.value })}
-							>
-								{items.map(item => (
-									<option key={item.id} value={item.id}>
-										{item.name}
-										{item.Category?.name ? ` — ${item.Category.name}` : ''}
-									</option>
-								))}
-							</select>
-							<input
-								className="input"
-								value={form.inventoryNumber}
-								placeholder="Инвентарный номер"
-								onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
-							/>
-							<input
-								className="input"
-								value={form.serialNumber}
-								placeholder="Серийный номер"
-								onChange={e => setForm({ ...form, serialNumber: e.target.value })}
-							/>
-							<input
-								className="input"
-								value={form.location}
-								placeholder="Кабинет / место"
-								onChange={e => setForm({ ...form, location: e.target.value })}
-							/>
-							<input
-								className="input"
-								value={form.comment}
-								placeholder="Комментарий"
-								onChange={e => setForm({ ...form, comment: e.target.value })}
-							/>
-							<select
-								className="input"
-								value={form.employeeId}
-								onChange={e => setForm({ ...form, employeeId: e.target.value })}
-							>
-								<option value="">Сотрудник для выдачи</option>
-								{employees.map(employee => (
-									<option key={employee.id} value={employee.id}>
-										{employee.lastName} {employee.firstName} ({employee.departmentName})
-									</option>
-								))}
-							</select>
+					<td colSpan={5} className="px-4 pb-4">
+						<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 mb-3">
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">Товар</span>
+								<select
+									className="input"
+									value={form.itemId}
+									onChange={e => setForm({ ...form, itemId: e.target.value })}
+								>
+									{items.map(item => (
+										<option key={item.id} value={item.id}>
+											{item.name}
+											{item.Category?.name ? ` — ${item.Category.name}` : ''}
+										</option>
+									))}
+								</select>
+							</label>
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">
+									Инвентарный номер
+								</span>
+								<input
+									className="input"
+									value={form.inventoryNumber}
+									onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
+								/>
+							</label>
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">
+									Кабинет / место
+								</span>
+								<select
+									className="input"
+									value={departments.some(d => d.name === form.location) ? form.location : ''}
+									onChange={e => setForm({ ...form, location: e.target.value })}
+								>
+									<option value="">—</option>
+									{departments.map(department => (
+										<option key={department.id} value={department.name}>
+											{department.name}
+										</option>
+									))}
+								</select>
+							</label>
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">Комментарий</span>
+								<input
+									className="input"
+									value={form.comment}
+									onChange={e => setForm({ ...form, comment: e.target.value })}
+								/>
+							</label>
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">
+									Сотрудник для выдачи
+								</span>
+								<select
+									className="input"
+									value={form.employeeId}
+									onChange={e => setForm({ ...form, employeeId: e.target.value })}
+								>
+									<option value="">—</option>
+									{employees.map(employee => (
+										<option key={employee.id} value={employee.id}>
+											{employee.lastName} {employee.firstName} ({employee.departmentName})
+										</option>
+									))}
+								</select>
+							</label>
 						</div>
 						<div className="flex flex-wrap gap-2 text-xs">
 							<button

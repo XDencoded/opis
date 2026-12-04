@@ -60,14 +60,18 @@ export function PositionsScreen({ onError }: Props) {
 				subtitle="Справочник должностей. Должность обязательна для сотрудника."
 			/>
 
-			<div className="card p-4 mb-5 flex items-center gap-3 flex-wrap">
-				<input
-					className="input flex-1 min-w-48"
-					value={name}
-					placeholder="Название должности * (например, Инженер)"
-					onChange={e => setName(e.target.value)}
-					onKeyDown={e => e.key === 'Enter' && add()}
-				/>
+			<div className="card p-4 mb-5 flex items-end gap-3 flex-wrap">
+				<label className="block flex-1 min-w-48">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Название должности *
+					</span>
+					<input
+						className="input"
+						value={name}
+						onChange={e => setName(e.target.value)}
+						onKeyDown={e => e.key === 'Enter' && add()}
+					/>
+				</label>
 				<button
 					className="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={!name.trim()}

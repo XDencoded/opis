@@ -7,7 +7,6 @@ import type {
 	Item,
 	ItemCreateBody,
 	ItemUpdateBody,
-	Kit,
 	Movement,
 	MovementBody,
 	Position,
@@ -105,19 +104,6 @@ export const api = {
 				body: JSON.stringify(body)
 			}),
 		remove: (id: number) => request<unknown>(`/api/units/${id}`, { method: 'DELETE' })
-	},
-	kits: {
-		list: () => request<Kit[]>('/api/kits'),
-		create: (name: string) =>
-			request<Kit>('/api/kits', { method: 'POST', body: JSON.stringify({ name }) }),
-		addComponent: (kitId: number, unitId: number) =>
-			request<Kit>(`/api/kits/${kitId}/components`, {
-				method: 'POST',
-				body: JSON.stringify({ unitId })
-			}),
-		removeComponent: (kitId: number, unitId: number) =>
-			request<Kit>(`/api/kits/${kitId}/components/${unitId}`, { method: 'DELETE' }),
-		remove: (kitId: number) => request<unknown>(`/api/kits/${kitId}`, { method: 'DELETE' })
 	},
 	movements: {
 		list: () => request<Movement[]>('/api/movements')

@@ -84,33 +84,44 @@ export function ItemsScreen({ onError }: Props) {
 				subtitle="Номенклатура. Для техники дороже 10К включите инвентарные номера — экземпляры заводятся на странице «Учёт». Для мелочи укажите количество на складе."
 			/>
 
-			<div className="card p-4 mb-5 flex items-center gap-3 flex-wrap">
-				<input
-					className="input flex-1 min-w-48"
-					value={name}
-					placeholder="Название товара * (например, Мышь Defender)"
-					onChange={e => setName(e.target.value)}
-					onKeyDown={e => e.key === 'Enter' && add()}
-				/>
-				<input
-					className="input flex-1 min-w-48"
-					value={description}
-					placeholder="Описание товара"
-					onChange={e => setDescription(e.target.value)}
-					onKeyDown={e => e.key === 'Enter' && add()}
-				/>
-				<select
-					className="input min-w-44"
-					value={categoryId}
-					onChange={e => setCategoryId(e.target.value)}
-				>
-					<option value="">Категория</option>
-					{categories.map(category => (
-						<option key={category.id} value={category.id}>
-							{category.name}
-						</option>
-					))}
-				</select>
+			<div className="card p-4 mb-5 flex items-end gap-3 flex-wrap">
+				<label className="block flex-1 min-w-48">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Название товара *
+					</span>
+					<input
+						className="input"
+						value={name}
+						onChange={e => setName(e.target.value)}
+						onKeyDown={e => e.key === 'Enter' && add()}
+					/>
+				</label>
+				<label className="block flex-1 min-w-48">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">
+						Описание товара
+					</span>
+					<input
+						className="input"
+						value={description}
+						onChange={e => setDescription(e.target.value)}
+						onKeyDown={e => e.key === 'Enter' && add()}
+					/>
+				</label>
+				<label className="block min-w-44">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Категория</span>
+					<select
+						className="input"
+						value={categoryId}
+						onChange={e => setCategoryId(e.target.value)}
+					>
+						<option value="">—</option>
+						{categories.map(category => (
+							<option key={category.id} value={category.id}>
+								{category.name}
+							</option>
+						))}
+					</select>
+				</label>
 				<label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-zinc-200 bg-white text-sm cursor-pointer">
 					<input
 						type="checkbox"
@@ -120,14 +131,16 @@ export function ItemsScreen({ onError }: Props) {
 					/>
 					Инв. номера
 				</label>
-				<input
-					className="input min-w-24"
-					type="number"
-					min={0}
-					value={stockQuantity}
-					placeholder="Кол-во"
-					onChange={e => setStockQuantity(e.target.value)}
-				/>
+				<label className="block min-w-24">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Кол-во</span>
+					<input
+						className="input"
+						type="number"
+						min={0}
+						value={stockQuantity}
+						onChange={e => setStockQuantity(e.target.value)}
+					/>
+				</label>
 				<button
 					className="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={!name.trim()}

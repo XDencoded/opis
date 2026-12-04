@@ -1,5 +1,4 @@
 import {
-	Boxes,
 	Briefcase,
 	Building2,
 	ClipboardList,
@@ -21,18 +20,16 @@ export type Page =
 	| 'categories'
 	| 'items'
 	| 'units'
-	| 'kits'
 	| 'movements'
 
 const nav: { id: Page; label: string; icon: typeof Link2 }[] = [
 	{ id: 'home', label: 'Главная', icon: LayoutDashboard },
 	{ id: 'departments', label: 'Отделы', icon: Building2 },
-	{ id: 'employees', label: 'Сотрудники', icon: Users },
 	{ id: 'positions', label: 'Должности', icon: Briefcase },
+	{ id: 'employees', label: 'Сотрудники', icon: Users },
 	{ id: 'categories', label: 'Категории', icon: Tags },
 	{ id: 'items', label: 'Товары', icon: Layers },
 	{ id: 'units', label: 'Учёт', icon: ClipboardList },
-	{ id: 'kits', label: 'Комплекты', icon: Boxes },
 	{ id: 'movements', label: 'Журнал', icon: History }
 ]
 

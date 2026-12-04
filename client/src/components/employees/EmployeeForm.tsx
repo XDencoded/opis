@@ -36,37 +36,46 @@ export function EmployeeForm({ departmentId, positions, onCreated, onError }: Em
 	return (
 		<div className="border-t border-zinc-100 pt-4">
 			<div className="text-sm font-medium text-zinc-600 mb-2">Новый сотрудник</div>
-			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2">
-				<input
-					className="input"
-					value={form.lastName}
-					placeholder="Фамилия *"
-					onChange={e => setForm({ ...form, lastName: e.target.value })}
-				/>
-				<input
-					className="input"
-					value={form.firstName}
-					placeholder="Имя *"
-					onChange={e => setForm({ ...form, firstName: e.target.value })}
-				/>
-				<input
-					className="input"
-					value={form.middleName}
-					placeholder="Отчество"
-					onChange={e => setForm({ ...form, middleName: e.target.value })}
-				/>
-				<select
-					className="input"
-					value={form.positionId}
-					onChange={e => setForm({ ...form, positionId: e.target.value })}
-				>
-					<option value="">Должность *</option>
-					{positions.map(position => (
-						<option key={position.id} value={position.id}>
-							{position.name}
-						</option>
-					))}
-				</select>
+			<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Фамилия *</span>
+					<input
+						className="input"
+						value={form.lastName}
+						onChange={e => setForm({ ...form, lastName: e.target.value })}
+					/>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Имя *</span>
+					<input
+						className="input"
+						value={form.firstName}
+						onChange={e => setForm({ ...form, firstName: e.target.value })}
+					/>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Отчество</span>
+					<input
+						className="input"
+						value={form.middleName}
+						onChange={e => setForm({ ...form, middleName: e.target.value })}
+					/>
+				</label>
+				<label className="block">
+					<span className="block text-xs font-medium text-zinc-500 mb-1">Должность *</span>
+					<select
+						className="input"
+						value={form.positionId}
+						onChange={e => setForm({ ...form, positionId: e.target.value })}
+					>
+						<option value="">Выберите должность</option>
+						{positions.map(position => (
+							<option key={position.id} value={position.id}>
+								{position.name}
+							</option>
+						))}
+					</select>
+				</label>
 				<button
 					className="btn btn-primary justify-center disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={

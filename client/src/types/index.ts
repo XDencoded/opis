@@ -57,7 +57,6 @@ export interface Unit {
 	id: number
 	itemId: number
 	inventoryNumber: string | null
-	serialNumber: string | null
 	comment: string | null
 	isIssued: boolean
 	isBroken: boolean
@@ -81,17 +80,6 @@ export interface Movement {
 	Employee?: Employee | null
 }
 
-export interface Kit {
-	id: number
-	name: string
-	Components?: KitComponent[]
-}
-
-export interface KitComponent {
-	kitId: number
-	unitId: number
-	Unit?: Unit | null
-}
 
 export interface EmployeeCreateBody {
 	lastName: string
@@ -124,15 +112,14 @@ export interface ItemUpdateBody extends Partial<ItemCreateBody> {}
 export interface UnitCreateBody {
 	itemId: number
 	inventoryNumber?: string
-	serialNumber?: string
 	location?: string
 	comment?: string
+	employeeId?: number
 }
 
 export interface UnitUpdateBody {
 	itemId?: number
 	inventoryNumber?: string | null
-	serialNumber?: string | null
 	location?: string | null
 	comment?: string | null
 }
