@@ -101,7 +101,7 @@ export function DepartmentsScreen({ onError }: Props) {
 										</div>
 										<div className="flex items-center gap-1.5 text-sm text-zinc-500 mt-0.5">
 											<Users className="w-3.5 h-3.5" />
-											{department._count?.Workers ?? 0} чел.
+											{department._count?.Employees ?? 0} чел.
 											<span
 												className={`ml-1 w-2 h-2 rounded-full ${color.dot}`}
 												title={`Цвет отдела: ${color.key}`}

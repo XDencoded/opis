@@ -1,14 +1,19 @@
 import type {
 	Category,
 	Department,
-	DepartmentWithWorkers,
+	Employee,
+	EmployeeCreateBody,
+	EmployeeUpdateBody,
 	Item,
-	ItemBulkBody,
 	ItemCreateBody,
 	ItemUpdateBody,
-	Post,
-	Product,
-	Worker
+	Kit,
+	Movement,
+	MovementBody,
+	Position,
+	Unit,
+	UnitCreateBody,
+	UnitUpdateBody
 } from '../types'
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -28,7 +33,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 export const api = {
 	departments: {
 		list: () => request<Department[]>('/api/departments'),
-		get: (id: number) => request<DepartmentWithWorkers>(`/api/departments/${id}`),
+		get: (id: number) => request<Department>(`/api/departments/${id}`),
 		create: (name: string) =>
 			request<Department>('/api/departments', {
 				method: 'POST',
@@ -39,44 +44,35 @@ export const api = {
 				method: 'PUT',
 				body: JSON.stringify({ name })
 			}),
-		remove: (id: number) => request<unknown>(`/api/departments/${id}`, { method: 'DELETE' }),
-		workers: {
-			list: (departmentId: number) =>
-				request<Worker[]>(`/api/departments/${departmentId}/workers`),
-			create: (
-				departmentId: number,
-				body: {
-					firstName: string
-					lastName: string
-					patronymic?: string
-					postId?: number | null
-					isChief?: boolean
-				}
-			) =>
-				request<Worker>(`/api/departments/${departmentId}/workers`, {
-					method: 'POST',
-					body: JSON.stringify(body)
-				}),
-			update: (
-				departmentId: number,
-				workerId: number,
-				body: {
-					firstName?: string
-					lastName?: string
-					patronymic?: string
-					postId?: number | null
-					isChief?: boolean
-				}
-			) =>
-				request<Worker>(`/api/departments/${departmentId}/workers/${workerId}`, {
-					method: 'PUT',
-					body: JSON.stringify(body)
-				}),
-			remove: (departmentId: number, workerId: number) =>
-				request<unknown>(`/api/departments/${departmentId}/workers/${workerId}`, {
-					method: 'DELETE'
-				})
-		}
+		remove: (id: number) => request<unknown>(`/api/departments/${id}`, { method: 'DELETE' })
+	},
+	employees: {
+		list: (departmentId?: number) =>
+			request<Employee[]>(
+				departmentId ? `/api/employees?departmentId=${departmentId}` : '/api/employees'
+			),
+		create: (body: EmployeeCreateBody) =>
+			request<Employee>('/api/employees', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			}),
+		update: (id: number, body: EmployeeUpdateBody) =>
+			request<Employee>(`/api/employees/${id}`, {
+				method: 'PUT',
+				body: JSON.stringify(body)
+			}),
+		remove: (id: number) => request<unknown>(`/api/employees/${id}`, { method: 'DELETE' })
+	},
+	positions: {
+		list: () => request<Position[]>('/api/positions'),
+		create: (name: string) =>
+			request<Position>('/api/positions', { method: 'POST', body: JSON.stringify({ name }) }),
+		update: (id: number, name: string) =>
+			request<Position>(`/api/positions/${id}`, {
+				method: 'PUT',
+				body: JSON.stringify({ name })
+			}),
+		remove: (id: number) => request<unknown>(`/api/positions/${id}`, { method: 'DELETE' })
 	},
 	categories: {
 		list: () => request<Category[]>('/api/categories'),
@@ -89,36 +85,41 @@ export const api = {
 			}),
 		remove: (id: number) => request<unknown>(`/api/categories/${id}`, { method: 'DELETE' })
 	},
-	posts: {
-		list: () => request<Post[]>('/api/posts'),
-		create: (name: string) =>
-			request<Post>('/api/posts', { method: 'POST', body: JSON.stringify({ name }) }),
-		update: (id: number, name: string) =>
-			request<Post>(`/api/posts/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
-		remove: (id: number) => request<unknown>(`/api/posts/${id}`, { method: 'DELETE' })
-	},
-	products: {
-		list: () => request<Product[]>('/api/products'),
-		create: (name: string, categoryId: number, quantity = 1) =>
-			request<Product>('/api/products', {
-				method: 'POST',
-				body: JSON.stringify({ name, categoryId, quantity })
-			}),
-		update: (id: number, name: string, categoryId?: number) =>
-			request<Product>(`/api/products/${id}`, {
-				method: 'PUT',
-				body: JSON.stringify({ name, categoryId })
-			}),
-		remove: (id: number) => request<unknown>(`/api/products/${id}`, { method: 'DELETE' })
-	},
 	items: {
 		list: () => request<Item[]>('/api/items'),
 		create: (body: ItemCreateBody) =>
 			request<Item>('/api/items', { method: 'POST', body: JSON.stringify(body) }),
-		bulk: (body: ItemBulkBody) =>
-			request<Item[]>('/api/items/bulk', { method: 'POST', body: JSON.stringify(body) }),
 		update: (id: number, body: ItemUpdateBody) =>
 			request<Item>(`/api/items/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 		remove: (id: number) => request<unknown>(`/api/items/${id}`, { method: 'DELETE' })
+	},
+	units: {
+		list: () => request<Unit[]>('/api/units'),
+		create: (body: UnitCreateBody) =>
+			request<Unit>('/api/units', { method: 'POST', body: JSON.stringify(body) }),
+		update: (id: number, body: UnitUpdateBody) =>
+			request<Unit>(`/api/units/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+		move: (id: number, body: MovementBody) =>
+			request<{ unit: Unit; movement: Movement }>(`/api/units/${id}/movements`, {
+				method: 'POST',
+				body: JSON.stringify(body)
+			}),
+		remove: (id: number) => request<unknown>(`/api/units/${id}`, { method: 'DELETE' })
+	},
+	kits: {
+		list: () => request<Kit[]>('/api/kits'),
+		create: (name: string) =>
+			request<Kit>('/api/kits', { method: 'POST', body: JSON.stringify({ name }) }),
+		addComponent: (kitId: number, unitId: number) =>
+			request<Kit>(`/api/kits/${kitId}/components`, {
+				method: 'POST',
+				body: JSON.stringify({ unitId })
+			}),
+		removeComponent: (kitId: number, unitId: number) =>
+			request<Kit>(`/api/kits/${kitId}/components/${unitId}`, { method: 'DELETE' }),
+		remove: (kitId: number) => request<unknown>(`/api/kits/${kitId}`, { method: 'DELETE' })
+	},
+	movements: {
+		list: () => request<Movement[]>('/api/movements')
 	}
 }

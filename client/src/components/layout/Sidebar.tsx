@@ -1,24 +1,39 @@
-import { Building2, Briefcase, ClipboardList, Inbox, LayoutDashboard, Package, Tags, Users } from 'lucide-react'
+import {
+	Boxes,
+	Briefcase,
+	Building2,
+	ClipboardList,
+	History,
+	LayoutDashboard,
+	Layers,
+	Link2,
+	Tags,
+	Users
+} from 'lucide-react'
 
 import { cn } from '../../lib/cn'
 
 export type Page =
 	| 'home'
 	| 'departments'
-	| 'workers'
-	| 'posts'
+	| 'employees'
+	| 'positions'
 	| 'categories'
-	| 'products'
 	| 'items'
+	| 'units'
+	| 'kits'
+	| 'movements'
 
-const nav: { id: Page; label: string; icon: typeof Inbox }[] = [
+const nav: { id: Page; label: string; icon: typeof Link2 }[] = [
 	{ id: 'home', label: 'Главная', icon: LayoutDashboard },
 	{ id: 'departments', label: 'Отделы', icon: Building2 },
-	{ id: 'workers', label: 'Сотрудники', icon: Users },
-	{ id: 'posts', label: 'Должности', icon: Briefcase },
+	{ id: 'employees', label: 'Сотрудники', icon: Users },
+	{ id: 'positions', label: 'Должности', icon: Briefcase },
 	{ id: 'categories', label: 'Категории', icon: Tags },
-	{ id: 'products', label: 'Товары', icon: Package },
-	{ id: 'items', label: 'Учёт', icon: ClipboardList }
+	{ id: 'items', label: 'Товары', icon: Layers },
+	{ id: 'units', label: 'Учёт', icon: ClipboardList },
+	{ id: 'kits', label: 'Комплекты', icon: Boxes },
+	{ id: 'movements', label: 'Журнал', icon: History }
 ]
 
 interface SidebarProps {
@@ -28,10 +43,10 @@ interface SidebarProps {
 
 export function Sidebar({ page, onNavigate }: SidebarProps) {
 	return (
-		<aside className="w-64 shrink-0 bg-zinc-900 flex flex-col p-4 sticky top-0 h-screen">
+		<aside className="w-64 shrink-0 bg-zinc-900 flex flex-col p-4 sticky top-0 h-screen overflow-y-auto">
 			<div className="flex items-center gap-2.5 px-2 py-4 mb-4">
 				<div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center">
-					<Inbox className="w-5 h-5 text-white" />
+					<Link2 className="w-5 h-5 text-white" />
 				</div>
 				<div>
 					<div className="text-white font-semibold leading-tight">Учёт</div>
@@ -52,7 +67,7 @@ export function Sidebar({ page, onNavigate }: SidebarProps) {
 				))}
 			</nav>
 
-			<div className="mt-auto px-2 text-[11px] text-zinc-600">
+			<div className="mt-auto px-2 pt-4 text-[11px] text-zinc-600">
 				Локальная версия · без авторизации
 			</div>
 		</aside>

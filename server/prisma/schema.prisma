@@ -6,69 +6,116 @@ datasource db {
   provider = "postgresql"
 }
 
-model Category {
-  id       Int       @id @default(autoincrement())
-  name     String    @unique
-  Products Product[]
-}
-
 model Department {
-  id      Int      @id @default(autoincrement())
-  name    String
-  Workers Worker[]
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  Employees Employee[]
 
-  @@unique([name]) // см. примечание ниже про lower(name)
+  @@map("departments")
 }
 
-model Post {
-  id      Int      @id @default(autoincrement())
-  name    String   @unique
-  Workers Worker[]
+model Position {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  Employees Employee[]
+
+  @@map("positions")
 }
 
-model Worker {
-  id           Int     @id @default(autoincrement())
-  firstName    String  @map("first_name")
-  lastName     String  @map("last_name")
-  patronymic   String  @default("")
-  isChief      Boolean @default(false) @map("is_chief")
-  postId       Int?    @map("post_id")
-  departmentId Int     @map("department_id")
-  Post         Post?   @relation(fields: [postId], references: [id], onDelete: SetNull)
-  Department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  Items        Item[]  @relation("ItemHolder")
-  Responsible  Item[]  @relation("ItemResponsible")
+model Employee {
+  id           Int        @id @default(autoincrement())
+  lastName     String     @map("last_name")
+  firstName    String     @map("first_name")
+  middleName   String?    @map("middle_name")
+  positionId   Int        @map("position_id")
+  departmentId Int?       @map("department_id")
+  isHead       Boolean    @default(false) @map("is_head")
 
+  Position   Position             @relation(fields: [positionId], references: [id])
+  Department Department?          @relation(fields: [departmentId], references: [id])
+  Units      Unit[]               @relation("UnitHolder")
+  Movements  Movement[]
+
+  @@index([positionId])
   @@index([departmentId])
-  @@index([postId])
+  @@map("employees")
 }
 
-model Product {
-  id         Int      @id @default(autoincrement())
-  name       String
-  categoryId Int      @map("category_id")
-  Category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  Items      Item[]
+model ItemCategory {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  Items Item[]
 
-  @@unique([name, categoryId])
-  @@index([categoryId])
+  @@map("item_categories")
 }
 
 model Item {
-  id            Int      @id @default(autoincrement())
-  productId     Int      @map("product_id")
-  sku           String   @default("")
-  comment       String   @default("")
-  workerId      Int?     @map("worker_id")
-  responsibleId Int?     @map("responsible_id")
-  isOff         Boolean  @default(false) @map("is_off")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id                   Int    @id @default(autoincrement())
+  name                 String
+  categoryId           Int?   @map("category_id")
+  needsInventoryNumber Boolean @default(false) @map("needs_inventory_number")
+  stockQuantity        Int    @default(0) @map("stock_quantity")
 
-  Product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  Worker      Worker?  @relation("ItemHolder", fields: [workerId], references: [id], onDelete: SetNull)
-  Responsible Worker?  @relation("ItemResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  Category ItemCategory? @relation(fields: [categoryId], references: [id])
+  Units    Unit[]
 
-  @@index([productId])
-  @@index([workerId])
-  @@index([responsibleId])
+  @@index([categoryId])
+  @@map("items")
+}
+
+model Unit {
+  id              Int       @id @default(autoincrement())
+  itemId          Int       @map("item_id")
+  inventoryNumber String?   @unique @map("inventory_number")
+  serialNumber    String?   @map("serial_number")
+  isIssued        Boolean   @default(false) @map("is_issued")
+  isBroken        Boolean   @default(false) @map("is_broken")
+  isWrittenOff    Boolean   @default(false) @map("is_written_off")
+  issuedTo        Int?      @map("issued_to")
+  location        String?
+  issuedAt        DateTime? @map("issued_at") @db.Date
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Date
+
+  Item      Item            @relation(fields: [itemId], references: [id])
+  Holder    Employee?       @relation("UnitHolder", fields: [issuedTo], references: [id])
+  Movements Movement[]
+  KitParts  KitComponent[]
+
+  @@index([itemId])
+  @@index([issuedTo])
+  @@map("units")
+}
+
+model Kit {
+  id         Int            @id @default(autoincrement())
+  name       String
+  Components KitComponent[]
+
+  @@map("kits")
+}
+
+model KitComponent {
+  kitId  Int @map("kit_id")
+  unitId Int @map("unit_id")
+
+  Kit  Kit  @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  Unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@id([kitId, unitId])
+  @@map("kit_components")
+}
+
+model Movement {
+  id         Int      @id @default(autoincrement())
+  unitId     Int      @map("unit_id")
+  action     String
+  employeeId Int?     @map("employee_id")
+  note       String?
+  movedAt    DateTime @default(now()) @map("moved_at") @db.Timestamptz(3)
+
+  Unit     Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  Employee Employee? @relation(fields: [employeeId], references: [id])
+
+  @@index([unitId])
+  @@map("movements")
 }

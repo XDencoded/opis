@@ -5,11 +5,13 @@ import { Sidebar } from './components/layout/Sidebar'
 import type { Page } from './components/layout/Sidebar'
 import { CategoriesScreen } from './screens/CategoriesScreen'
 import { DepartmentsScreen } from './screens/DepartmentsScreen'
+import { EmployeesScreen } from './screens/EmployeesScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { ItemsScreen } from './screens/ItemsScreen'
-import { PostsScreen } from './screens/PostsScreen'
-import { ProductsScreen } from './screens/ProductsScreen'
-import { WorkersScreen } from './screens/WorkersScreen'
+import { KitsScreen } from './screens/KitsScreen'
+import { MovementsScreen } from './screens/MovementsScreen'
+import { PositionsScreen } from './screens/PositionsScreen'
+import { UnitsScreen } from './screens/UnitsScreen'
 
 export default function App() {
 	const [page, setPage] = useState<Page>('home')
@@ -18,11 +20,13 @@ export default function App() {
 	const screens: Record<Page, React.ReactNode> = {
 		home: <HomeScreen onError={setError} />,
 		departments: <DepartmentsScreen onError={setError} />,
-		workers: <WorkersScreen onError={setError} />,
-		posts: <PostsScreen onError={setError} />,
+		employees: <EmployeesScreen onError={setError} />,
+		positions: <PositionsScreen onError={setError} />,
 		categories: <CategoriesScreen onError={setError} />,
-		products: <ProductsScreen onError={setError} />,
-		items: <ItemsScreen onError={setError} />
+		items: <ItemsScreen onError={setError} />,
+		units: <UnitsScreen onError={setError} />,
+		kits: <KitsScreen onError={setError} />,
+		movements: <MovementsScreen onError={setError} />
 	}
 
 	return (

@@ -1,47 +1,38 @@
-export interface Post {
+export interface Position {
 	id: number
 	name: string
 	_count?: {
-		Workers: number
+		Employees: number
 	}
-}
-
-export interface Worker {
-	id: number
-	firstName: string
-	lastName: string
-	patronymic: string
-	isChief: boolean
-	departmentId: number
-	postId: number | null
-	Post?: Post | null
 }
 
 export interface Department {
 	id: number
 	name: string
 	_count?: {
-		Workers: number
+		Employees: number
 	}
 }
 
-export interface DepartmentWithWorkers extends Department {
-	Workers: Worker[]
+export interface Employee {
+	id: number
+	lastName: string
+	firstName: string
+	middleName: string | null
+	positionId: number
+	departmentId: number | null
+	isHead: boolean
+	Position?: Position | null
+	Department?: Department | null
+}
+
+export interface EmployeeOption extends Employee {
+	departmentName: string
 }
 
 export interface Category {
 	id: number
 	name: string
-	_count?: {
-		Products: number
-	}
-}
-
-export interface Product {
-	id: number
-	name: string
-	categoryId: number
-	Category?: Category | null
 	_count?: {
 		Items: number
 	}
@@ -49,44 +40,100 @@ export interface Product {
 
 export interface Item {
 	id: number
-	productId: number
-	sku: string
-	comment: string
-	workerId: number | null
-	responsibleId: number | null
-	isOff: boolean
-	Product?: Product | null
-	Worker?: Worker | null
-	Responsible?: Worker | null
+	name: string
+	categoryId: number | null
+	needsInventoryNumber: boolean
+	stockQuantity: number
+	Category?: Category | null
+	_count?: {
+		Units: number
+	}
 }
 
-export interface WorkerOption extends Worker {
-	departmentName: string
-	departmentId: number
+export type UnitAction = 'issue' | 'return' | 'break' | 'repair' | 'writeoff'
+
+export interface Unit {
+	id: number
+	itemId: number
+	inventoryNumber: string | null
+	serialNumber: string | null
+	isIssued: boolean
+	isBroken: boolean
+	isWrittenOff: boolean
+	issuedTo: number | null
+	location: string | null
+	issuedAt: string | null
+	createdAt: string
+	Item?: Item | null
+	Holder?: Employee | null
 }
 
-export type WriteOffStatus = 'all' | 'onBalance' | 'writtenOff'
+export interface Movement {
+	id: number
+	unitId: number
+	action: UnitAction
+	employeeId: number | null
+	note: string | null
+	movedAt: string
+	Unit?: Unit | null
+	Employee?: Employee | null
+}
+
+export interface Kit {
+	id: number
+	name: string
+	Components?: KitComponent[]
+}
+
+export interface KitComponent {
+	kitId: number
+	unitId: number
+	Unit?: Unit | null
+}
+
+export interface EmployeeCreateBody {
+	lastName: string
+	firstName: string
+	middleName?: string
+	positionId: number
+	departmentId?: number | null
+	isHead?: boolean
+}
+
+export interface EmployeeUpdateBody {
+	lastName?: string
+	firstName?: string
+	middleName?: string | null
+	positionId?: number
+	departmentId?: number | null
+	isHead?: boolean
+}
 
 export interface ItemCreateBody {
-	productId: number
-	sku?: string
-	comment?: string
-	workerId?: number | null
-	responsibleId?: number | null
-	isOff?: boolean
+	name: string
+	categoryId?: number | null
+	needsInventoryNumber?: boolean
+	stockQuantity?: number
 }
 
-export interface ItemBulkBody extends ItemCreateBody {
-	productName?: string
-	categoryId?: number
-	quantity?: number
+export interface ItemUpdateBody extends Partial<ItemCreateBody> {}
+
+export interface UnitCreateBody {
+	itemId: number
+	inventoryNumber?: string
+	serialNumber?: string
+	location?: string
 }
 
-export interface ItemUpdateBody {
-	productId?: number
-	sku?: string
-	comment?: string
-	workerId?: number | null
-	responsibleId?: number | null
-	isOff?: boolean
+export interface UnitUpdateBody {
+	itemId?: number
+	inventoryNumber?: string | null
+	serialNumber?: string | null
+	location?: string | null
+}
+
+export interface MovementBody {
+	action: UnitAction
+	employeeId?: number | null
+	note?: string
 }

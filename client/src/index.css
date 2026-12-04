@@ -44,4 +44,10 @@ body {
 	.status-off {
 		@apply bg-red-50 text-red-700;
 	}
+	.status-issued {
+		@apply bg-blue-50 text-blue-700;
+	}
+	.status-broken {
+		@apply bg-amber-50 text-amber-700;
+	}
 }

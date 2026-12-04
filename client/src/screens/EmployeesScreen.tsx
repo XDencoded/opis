@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { UserRound, Users } from 'lucide-react'
 
 import { PageHeader } from '../components/layout/PageHeader'
-import { WorkerForm } from '../components/workers/WorkerForm'
-import { WorkerRow } from '../components/workers/WorkerRow'
+import { EmployeeForm } from '../components/employees/EmployeeForm'
+import { EmployeeRow } from '../components/employees/EmployeeRow'
 import { useCollection } from '../hooks/useCollection'
 import { api } from '../lib/api'
-import type { Department, Post, WorkerOption } from '../types'
+import type { Department, EmployeeOption, Position } from '../types'
 import { cn } from '../lib/cn'
 import { getDepartmentColor } from '../lib/colors'
 
@@ -14,18 +14,18 @@ interface Props {
 	onError: (message: string) => void
 }
 
-export function WorkersScreen({ onError }: Props) {
+export function EmployeesScreen({ onError }: Props) {
 	const [departments, setDepartments] = useState<Department[]>([])
-	const [posts, setPosts] = useState<Post[]>([])
+	const [positions, setPositions] = useState<Position[]>([])
 	const [selected, setSelected] = useState<number | null>(null)
-	const [workers, setWorkers] = useState<WorkerOption[]>([])
+	const [employees, setEmployees] = useState<EmployeeOption[]>([])
 
 	const fetcher = useCallback(async () => {
-		const [departmentsData, postsData] = await Promise.all([
+		const [departmentsData, positionsData] = await Promise.all([
 			api.departments.list(),
-			api.posts.list()
+			api.positions.list()
 		])
-		return { departments: departmentsData, posts: postsData }
+		return { departments: departmentsData, positions: positionsData }
 	}, [])
 
 	const { data } = useCollection(fetcher, onError)
@@ -33,7 +33,7 @@ export function WorkersScreen({ onError }: Props) {
 	useEffect(() => {
 		if (data) {
 			setDepartments(data.departments)
-			setPosts(data.posts)
+			setPositions(data.positions)
 		}
 	}, [data])
 
@@ -45,12 +45,12 @@ export function WorkersScreen({ onError }: Props) {
 		async (departmentId: number) => {
 			setSelected(departmentId)
 			try {
-				const list = await api.departments.workers.list(departmentId)
+				const list = await api.employees.list(departmentId)
 				const departmentName =
 					departments.find(d => d.id === departmentId)?.name ?? ''
-				setWorkers(
-					list.map(worker => ({
-						...worker,
+				setEmployees(
+					list.map(employee => ({
+						...employee,
 						departmentId,
 						departmentName
 					}))
@@ -62,12 +62,12 @@ export function WorkersScreen({ onError }: Props) {
 		[departments, onError]
 	)
 
-	const onChanged = (updated: WorkerOption) => {
-		setWorkers(workers.map(w => (w.id === updated.id ? updated : w)))
+	const onChanged = (updated: EmployeeOption) => {
+		setEmployees(employees.map(e => (e.id === updated.id ? updated : e)))
 	}
 
-	const onRemoved = (worker: WorkerOption) => {
-		setWorkers(workers.filter(w => w.id !== worker.id))
+	const onRemoved = (employee: EmployeeOption) => {
+		setEmployees(employees.filter(e => e.id !== employee.id))
 		refreshCounts().catch(() => undefined)
 	}
 
@@ -119,7 +119,7 @@ export function WorkersScreen({ onError }: Props) {
 												: 'bg-zinc-100 text-zinc-500'
 										)}
 									>
-										{department._count?.Workers ?? 0}
+										{department._count?.Employees ?? 0}
 									</span>
 								</button>
 							)
@@ -138,21 +138,21 @@ export function WorkersScreen({ onError }: Props) {
 							<div className="flex items-center gap-2 mb-4">
 								<span className={`w-3 h-3 rounded-full ${selectedColor.dot}`} />
 								<h2 className="font-semibold">{selectedDepartment.name}</h2>
-								<span className="text-sm text-zinc-400">· {workers.length} чел.</span>
+								<span className="text-sm text-zinc-400">· {employees.length} чел.</span>
 							</div>
 
-							{workers.length === 0 ? (
+							{employees.length === 0 ? (
 								<div className="text-center text-zinc-500 py-8">
 									<UserRound className="w-8 h-8 mx-auto mb-2 text-zinc-300" />
 									В этом отделе пока нет сотрудников
 								</div>
 							) : (
 								<ul className="flex flex-col gap-2 mb-5">
-									{workers.map((worker, i) => (
-										<WorkerRow
-											key={worker.id}
-											worker={worker}
-											posts={posts}
+									{employees.map((employee, i) => (
+										<EmployeeRow
+											key={employee.id}
+											employee={employee}
+											positions={positions}
 											index={i}
 											onChanged={onChanged}
 											onRemoved={onRemoved}
@@ -162,9 +162,9 @@ export function WorkersScreen({ onError }: Props) {
 								</ul>
 							)}
 
-							<WorkerForm
+							<EmployeeForm
 								departmentId={selectedDepartment.id}
-								posts={posts}
+								positions={positions}
 								onCreated={() => {
 									openDepartment(selectedDepartment.id).then(refreshCounts)
 								}}

@@ -87,7 +87,7 @@ export function CategoriesScreen({ onError }: Props) {
 								<span className={`w-2.5 h-2.5 rounded-full ${color.dot}`} />
 								<span className="font-medium">{category.name}</span>
 								<span className="text-sm text-zinc-400">
-									{category._count?.Products ?? 0} товаров
+									{category._count?.Items ?? 0} товаров
 								</span>
 								<div className="ml-auto flex gap-1">
 									<button

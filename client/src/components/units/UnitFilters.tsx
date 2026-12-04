@@ -1,49 +1,52 @@
 import { SlidersHorizontal, X, Search } from 'lucide-react'
 
-import type { Category, WriteOffStatus, WorkerOption } from '../../types'
+import type { Category, EmployeeOption } from '../../types'
 
-interface ItemFiltersProps {
-	workers: WorkerOption[]
+export type UnitStatusFilter = 'all' | 'stock' | 'issued' | 'broken' | 'writtenOff'
+
+interface UnitFiltersProps {
+	employees: EmployeeOption[]
 	categories: Category[]
-	filterWorker: string
+	filterEmployee: string
 	filterCategory: string
-	filterStatus: WriteOffStatus
+	filterStatus: UnitStatusFilter
 	filteredCount: number
 	totalCount: number
-	onWorkerChange: (value: string) => void
+	onEmployeeChange: (value: string) => void
 	onCategoryChange: (value: string) => void
-	onStatusChange: (value: WriteOffStatus) => void
+	onStatusChange: (value: UnitStatusFilter) => void
 	onReset: () => void
 }
 
-export function ItemFilters({
-	workers,
+export function UnitFilters({
+	employees,
 	categories,
-	filterWorker,
+	filterEmployee,
 	filterCategory,
 	filterStatus,
 	filteredCount,
 	totalCount,
-	onWorkerChange,
+	onEmployeeChange,
 	onCategoryChange,
 	onStatusChange,
 	onReset
-}: ItemFiltersProps) {
-	const active = filterWorker !== '' || filterCategory !== '' || filterStatus !== 'all'
+}: UnitFiltersProps) {
+	const active =
+		filterEmployee !== '' || filterCategory !== '' || filterStatus !== 'all'
 
 	return (
 		<div className="card p-3 mb-5 flex items-center gap-2 flex-wrap">
 			<SlidersHorizontal className="w-4 h-4 text-zinc-400 shrink-0" />
 			<select
 				className="input"
-				value={filterWorker}
-				onChange={e => onWorkerChange(e.target.value)}
+				value={filterEmployee}
+				onChange={e => onEmployeeChange(e.target.value)}
 			>
 				<option value="">Все сотрудники</option>
-				<option value="free">Только свободные</option>
-				{workers.map(worker => (
-					<option key={worker.id} value={worker.id}>
-						{worker.lastName} {worker.firstName} ({worker.departmentName})
+				<option value="free">Только на складе</option>
+				{employees.map(employee => (
+					<option key={employee.id} value={employee.id}>
+						{employee.lastName} {employee.firstName} ({employee.departmentName})
 					</option>
 				))}
 			</select>
@@ -62,10 +65,12 @@ export function ItemFilters({
 			<select
 				className="input"
 				value={filterStatus}
-				onChange={e => onStatusChange(e.target.value as WriteOffStatus)}
+				onChange={e => onStatusChange(e.target.value as UnitStatusFilter)}
 			>
-				<option value="all">Все товары</option>
-				<option value="onBalance">На балансе</option>
+				<option value="all">Все статусы</option>
+				<option value="stock">На складе</option>
+				<option value="issued">Выданы</option>
+				<option value="broken">Сломаны</option>
 				<option value="writtenOff">Списанные</option>
 			</select>
 			{active && (
