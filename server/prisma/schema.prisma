@@ -6,51 +6,83 @@ datasource db {
   provider = "postgresql"
 }
 
-model Category {
+model Department {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  Employees Employee[]
+
+  @@map("departments")
+}
+
+model Position {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  Employees Employee[]
+
+  @@map("positions")
+}
+
+model Employee {
+  id           Int        @id @default(autoincrement())
+  lastName     String     @map("last_name")
+  firstName    String     @map("first_name")
+  middleName   String?    @map("middle_name")
+  positionId   Int        @map("position_id")
+  departmentId Int?       @map("department_id")
+  isHead       Boolean    @default(false) @map("is_head")
+
+  Position   Position             @relation(fields: [positionId], references: [id])
+  Department Department?          @relation(fields: [departmentId], references: [id])
+  Units      Unit[]               @relation("UnitHolder")
+  Movements  Movement[]
+
+  @@index([positionId])
+  @@index([departmentId])
+  @@map("employees")
+}
+
+model ItemCategory {
   id    Int    @id @default(autoincrement())
   name  String @unique
-  Items Item[]
+  Units Unit[]
+
+  @@map("item_categories")
 }
 
-model Department {
-  id      Int      @id @default(autoincrement())
-  name    String
-  Workers Worker[]
+model Unit {
+  id              Int       @id @default(autoincrement())
+  name            String
+  categoryId      Int?      @map("category_id")
+  inventoryNumber String?   @unique @map("inventory_number")
+  isBroken        Boolean   @default(false) @map("is_broken")
+  isWrittenOff    Boolean   @default(false) @map("is_written_off")
+  isLost          Boolean   @default(false) @map("is_lost")
+  issuedTo        Int?      @map("issued_to")
+  comment         String?   @map("comment")
+  issuedAt        DateTime? @map("issued_at") @db.Date
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Date
 
-  @@unique([name]) // см. примечание ниже про lower(name)
-}
-model Post {
-  id   Int    @id @default(autoincrement())
-  name String @unique
-  Workers Worker[]
-}
-
-model Worker {
-  id           Int    @id @default(autoincrement())
-  firstName    String @map("first_name")
-  lastName     String @map("last_name")
-  patronymic   String @default("")
-  post_id      Int    @map("post_id")
-  Post         Post       @relation(fields: [post_id], references: [id], onDelete: Cascade)
-  departmentId Int    @map("department_id")
-  Department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  Items        Item[]
-
-  @@index([departmentId])
-}
-
-model Item {
-  id          Int    @id @default(autoincrement())
-  name        String
-  sku         String @default("")
-  description String @default("")
-  categoryId  Int    @map("category_id")
-  workerId    Int?   @map("worker_id")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  isOff       Boolean  @default(true) @map("is_offered")
-  Category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  Worker   Worker?   @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  Category  ItemCategory? @relation(fields: [categoryId], references: [id])
+  Holder    Employee?     @relation("UnitHolder", fields: [issuedTo], references: [id])
+  Movements Movement[]
 
   @@index([categoryId])
-  @@index([workerId])
+  @@index([issuedTo])
+  @@map("units")
+}
+
+
+model Movement {
+  id         Int      @id @default(autoincrement())
+  unitId     Int      @map("unit_id")
+  action     String
+  employeeId Int?     @map("employee_id")
+  note       String?
+  movedAt    DateTime @default(now()) @map("moved_at") @db.Timestamptz(3)
+
+  Unit     Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  Employee Employee? @relation(fields: [employeeId], references: [id])
+
+  @@index([unitId])
+  @@map("movements")
 }

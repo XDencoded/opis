@@ -2,16 +2,16 @@ import 'dotenv/config'
 import 'colors'
 import express from 'express'
 import cors from 'cors'
-import dotenv from 'dotenv'
 import morgan from 'morgan'
 import { prisma } from './app/prisma.js'
 import { errorHandler, notFound } from './app/middleware/error.middleware.js'
 import departmentRoutes from './app/departments/departments.routes.js'
+import employeeRoutes from './app/employees/employees.routes.js'
+import positionRoutes from './app/positions/positions.routes.js'
 import categoryRoutes from './app/categories/categories.routes.js'
-import itemRoutes from './app/items/items.routes.js'
+import unitRoutes from './app/units/units.routes.js'
+import movementRoutes from './app/movements/movements.routes.js'
 
-
-dotenv.config()
 
 const app = express()
 
@@ -22,8 +22,11 @@ async function main() {
 	app.use(express.json())
 
 	app.use('/api/departments', departmentRoutes)
+	app.use('/api/employees', employeeRoutes)
+	app.use('/api/positions', positionRoutes)
 	app.use('/api/categories', categoryRoutes)
-	app.use('/api/items', itemRoutes)
+	app.use('/api/units', unitRoutes)
+	app.use('/api/movements', movementRoutes)
 
 	app.use(notFound)
 	app.use(errorHandler)

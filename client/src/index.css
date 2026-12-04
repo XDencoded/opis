@@ -1,146 +1,56 @@
-* {
-	box-sizing: border-box;
-}
+@import 'tailwindcss';
 
 body {
-	margin: 0;
+	background: #f2f4f8;
+	color: #18181b;
 	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	background: #f5f6f8;
-	color: #1c1e21;
+	-webkit-font-smoothing: antialiased;
 }
 
-.container {
-	max-width: 860px;
-	margin: 0 auto;
-	padding: 24px 16px 64px;
-}
-
-h1 {
-	margin-top: 0;
-}
-
-.row {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
-	margin: 8px 0;
-}
-
-.form-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: 8px;
-	margin-bottom: 16px;
-}
-
-.list {
-	list-style: none;
-	padding: 0;
-	margin: 8px 0;
-}
-
-.list > li {
-	background: #fff;
-	border: 1px solid #e2e4e9;
-	border-radius: 8px;
-	padding: 10px 12px;
-	margin: 6px 0;
-}
-
-.nested {
-	margin-top: 8px;
-	padding: 8px;
-	background: #fafbfc;
-	border-radius: 6px;
-}
-
-button {
-	padding: 6px 12px;
-	border: 1px solid #c9ccd4;
-	border-radius: 6px;
-	background: #fff;
-	cursor: pointer;
-	font-size: 14px;
-}
-
-button:hover {
-	background: #eef0f4;
-}
-
-button.danger {
-	color: #b3261e;
-	border-color: #e3b6b2;
-}
-
-button.danger:hover {
-	background: #fbeceb;
-}
-
-button.link {
-	border: none;
-	background: none;
-	font-size: 15px;
-	padding: 0;
-}
-
-button.link:hover {
-	background: none;
-	text-decoration: underline;
-}
-
-button.active {
-	background: #1c1e21;
-	color: #fff;
-	border-color: #1c1e21;
-}
-
-.tabs {
-	display: flex;
-	gap: 6px;
-	margin: 16px 0;
-}
-
-input,
-select {
-	padding: 6px 10px;
-	border: 1px solid #c9ccd4;
-	border-radius: 6px;
-	font-size: 14px;
-}
-
-table {
-	width: 100%;
-	border-collapse: collapse;
-	background: #fff;
-	border-radius: 8px;
-	overflow: hidden;
-	border: 1px solid #e2e4e9;
-}
-
-th,
-td {
-	text-align: left;
-	padding: 8px 12px;
-	border-bottom: 1px solid #eef0f4;
-	font-size: 14px;
-}
-
-th {
-	background: #f0f2f5;
-}
-
-.muted {
-	color: #7a7f8a;
-	font-size: 13px;
-}
-
-.error {
-	background: #fbeceb;
-	border: 1px solid #e3b6b2;
-	color: #b3261e;
-	padding: 10px 12px;
-	border-radius: 8px;
-	margin-bottom: 12px;
-	cursor: pointer;
+@layer components {
+	.card {
+		@apply bg-white border border-zinc-200/80 rounded-xl shadow-sm;
+	}
+	.input {
+		@apply px-3 py-2 rounded-lg border border-zinc-200 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 transition;
+	}
+	.btn {
+		@apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer;
+	}
+	.btn-primary {
+		@apply bg-zinc-900 text-white hover:bg-zinc-700 border border-zinc-900;
+	}
+	.btn-ghost {
+		@apply bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50;
+	}
+	.btn-danger {
+		@apply bg-white border border-red-200 text-red-600 hover:bg-red-50;
+	}
+	.btn-icon {
+		@apply p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors;
+	}
+	.nav-item {
+		@apply flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm text-zinc-400 hover:text-white hover:bg-white/5 transition-colors w-full cursor-pointer;
+	}
+	.nav-item-active {
+		@apply bg-white/10 text-white;
+	}
+	.badge {
+		@apply inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold;
+	}
+	.status-on {
+		@apply bg-emerald-50 text-emerald-700;
+	}
+	.status-off {
+		@apply bg-red-50 text-red-700;
+	}
+	.status-issued {
+		@apply bg-blue-50 text-blue-700;
+	}
+	.status-broken {
+		@apply bg-amber-50 text-amber-700;
+	}
+	.status-lost {
+		@apply bg-orange-50 text-orange-700;
+	}
 }

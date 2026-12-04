@@ -1,49 +1,56 @@
 import { useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 
-import { CategoriesTab } from './components/CategoriesTab'
-import { DepartmentsTab } from './components/DepartmentsTab'
-import { ItemsTab } from './components/ItemsTab'
-
-type Tab = 'departments' | 'categories' | 'items'
-
-const tabs: { id: Tab; label: string }[] = [
-	{ id: 'departments', label: 'Отделы' },
-	{ id: 'categories', label: 'Категории' },
-	{ id: 'items', label: 'Товары' }
-]
+import { Sidebar } from './components/layout/Sidebar'
+import type { Page } from './components/layout/Sidebar'
+import { CategoriesScreen } from './screens/CategoriesScreen'
+import { DepartmentsScreen } from './screens/DepartmentsScreen'
+import { EmployeesScreen } from './screens/EmployeesScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { MovementsScreen } from './screens/MovementsScreen'
+import { PositionsScreen } from './screens/PositionsScreen'
+import { UnitsScreen } from './screens/UnitsScreen'
 
 export default function App() {
-	const [tab, setTab] = useState<Tab>('departments')
+	const [page, setPage] = useState<Page>('home')
 	const [error, setError] = useState<string | null>(null)
 
+	const screens: Record<Page, React.ReactNode> = {
+		home: <HomeScreen onError={setError} />,
+		departments: <DepartmentsScreen onError={setError} />,
+		employees: <EmployeesScreen onError={setError} />,
+		positions: <PositionsScreen onError={setError} />,
+		categories: <CategoriesScreen onError={setError} />,
+		units: <UnitsScreen onError={setError} />,
+		movements: <MovementsScreen onError={setError} />
+	}
+
 	return (
-		<main className="container">
-			<h1>Учёт</h1>
+		<div className="flex min-h-screen">
+			<Sidebar page={page} onNavigate={setPage} />
 
-			{error && (
-				<div className="error" onClick={() => setError(null)}>
-					{error} <span className="muted">(нажмите, чтобы скрыть)</span>
-				</div>
-			)}
-
-			<div className="tabs">
-				{tabs.map(({ id, label }) => (
-					<button
-						key={id}
-						className={tab === id ? 'active' : ''}
-						onClick={() => {
-							setError(null)
-							setTab(id)
-						}}
+			<main className="flex-1 min-w-0 p-8">
+				{error && (
+					<div
+						className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm cursor-pointer"
+						onClick={() => setError(null)}
 					>
-						{label}
-					</button>
-				))}
-			</div>
+						{error} <span className="text-red-400">(нажмите, чтобы скрыть)</span>
+					</div>
+				)}
 
-			{tab === 'departments' && <DepartmentsTab onError={setError} />}
-			{tab === 'categories' && <CategoriesTab onError={setError} />}
-			{tab === 'items' && <ItemsTab onError={setError} />}
-		</main>
+				<AnimatePresence mode="wait">
+					<motion.div
+						key={page}
+						initial={{ opacity: 0, y: 10 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -6 }}
+						transition={{ duration: 0.18, ease: 'easeOut' }}
+					>
+						{screens[page]}
+					</motion.div>
+				</AnimatePresence>
+			</main>
+		</div>
 	)
 }

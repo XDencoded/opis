@@ -1,22 +1,24 @@
 import asyncHandler from 'express-async-handler'
 import { prisma } from '../prisma.js'
 
-//@desc     Get all categories
+const categoryInclude = {
+	_count: {
+		select: { Units: true }
+	}
+}
+
+//@desc     Get all item categories
 //@route    GET /api/categories
 //@access   Private
 export const getCategories = asyncHandler(async (req, res) => {
-	const categories = await prisma.category.findMany({
+	const categories = await prisma.itemCategory.findMany({
 		orderBy: { id: 'asc' },
-		include: {
-			_count: {
-				select: { Items: true }
-			}
-		}
+		include: categoryInclude
 	})
 	res.json(categories)
 })
 
-//@desc     Create category
+//@desc     Create item category
 //@route    POST /api/categories
 //@access   Private
 export const createCategory = asyncHandler(async (req, res) => {
@@ -28,20 +30,21 @@ export const createCategory = asyncHandler(async (req, res) => {
 	}
 
 	try {
-		const category = await prisma.category.create({
-			data: { name }
+		const category = await prisma.itemCategory.create({
+			data: { name },
+			include: categoryInclude
 		})
 		res.status(201).json(category)
 	} catch (error) {
 		if (error.code === 'P2002') {
 			res.status(400)
-			throw new Error('Category with this name already exists')
+			throw new Error('Категория с таким названием уже существует')
 		}
 		throw error
 	}
 })
 
-//@desc     Update category
+//@desc     Update item category
 //@route    PUT /api/categories/:id
 //@access   Private
 export const putCategory = asyncHandler(async (req, res) => {
@@ -53,27 +56,28 @@ export const putCategory = asyncHandler(async (req, res) => {
 	}
 
 	try {
-		const category = await prisma.category.update({
+		const category = await prisma.itemCategory.update({
 			where: { id: +req.params.id },
-			data: { name }
+			data: { name },
+			include: categoryInclude
 		})
 		res.json(category)
 	} catch (error) {
 		if (error.code === 'P2002') {
 			res.status(400)
-			throw new Error('Category with this name already exists')
+			throw new Error('Категория с таким названием уже существует')
 		}
 		res.status(404)
 		throw new Error('Category not found')
 	}
 })
 
-//@desc     Delete category
+//@desc     Delete item category
 //@route    DELETE /api/categories/:id
 //@access   Private
 export const deleteCategory = asyncHandler(async (req, res) => {
 	try {
-		const category = await prisma.category.delete({
+		const category = await prisma.itemCategory.delete({
 			where: { id: +req.params.id }
 		})
 		res.json({
