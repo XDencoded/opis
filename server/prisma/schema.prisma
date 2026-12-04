@@ -44,45 +44,29 @@ model Employee {
 model ItemCategory {
   id    Int    @id @default(autoincrement())
   name  String @unique
-  Items Item[]
+  Units Unit[]
 
   @@map("item_categories")
 }
 
-model Item {
-  id                   Int    @id @default(autoincrement())
-  name                 String
-  description          String @default("") @map("description")
-  categoryId           Int?   @map("category_id")
-  needsInventoryNumber Boolean @default(false) @map("needs_inventory_number")
-  stockQuantity        Int    @default(0) @map("stock_quantity")
-
-  Category ItemCategory? @relation(fields: [categoryId], references: [id])
-  Units    Unit[]
-
-  @@index([categoryId])
-  @@map("items")
-}
-
 model Unit {
   id              Int       @id @default(autoincrement())
-  itemId          Int       @map("item_id")
+  name            String
+  categoryId      Int?      @map("category_id")
   inventoryNumber String?   @unique @map("inventory_number")
-  isIssued        Boolean   @default(false) @map("is_issued")
   isBroken        Boolean   @default(false) @map("is_broken")
   isWrittenOff    Boolean   @default(false) @map("is_written_off")
   isLost          Boolean   @default(false) @map("is_lost")
   issuedTo        Int?      @map("issued_to")
-  location        String?
   comment         String?   @map("comment")
   issuedAt        DateTime? @map("issued_at") @db.Date
   createdAt       DateTime  @default(now()) @map("created_at") @db.Date
 
-  Item      Item            @relation(fields: [itemId], references: [id])
-  Holder    Employee?       @relation("UnitHolder", fields: [issuedTo], references: [id])
+  Category  ItemCategory? @relation(fields: [categoryId], references: [id])
+  Holder    Employee?     @relation("UnitHolder", fields: [issuedTo], references: [id])
   Movements Movement[]
 
-  @@index([itemId])
+  @@index([categoryId])
   @@index([issuedTo])
   @@map("units")
 }

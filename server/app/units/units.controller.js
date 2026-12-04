@@ -2,9 +2,7 @@ import asyncHandler from 'express-async-handler'
 import { prisma } from '../prisma.js'
 
 const unitInclude = {
-	Item: {
-		include: { Category: true }
-	},
+	Category: true,
 	Holder: {
 		include: { Department: true, Position: true }
 	}
@@ -12,22 +10,32 @@ const unitInclude = {
 
 const ACTIONS = ['issue', 'return', 'break', 'repair', 'writeoff', 'lost']
 
-async function assertEmployeeExists(res, employeeId) {
+function badRequest(message) {
+	const error = new Error(message)
+	error.statusCode = 400
+	return error
+}
+
+async function assertEmployeeExists(employeeId) {
 	if (!employeeId) return
 	const employee = await prisma.employee.findUnique({
 		where: { id: +employeeId }
 	})
 
 	if (!employee) {
-		res.status(400)
-		throw new Error('Employee not found')
+		throw badRequest('Сотрудник не найден')
 	}
 }
 
-function badRequest(message) {
-	const error = new Error(message)
-	error.statusCode = 400
-	return error
+async function assertCategoryExists(categoryId) {
+	if (!categoryId) return
+	const category = await prisma.itemCategory.findUnique({
+		where: { id: +categoryId }
+	})
+
+	if (!category) {
+		throw badRequest('Категория не найдена')
+	}
 }
 
 //@desc     Get all units
@@ -45,66 +53,53 @@ export const getUnits = asyncHandler(async (req, res) => {
 //@route    POST /api/units
 //@access   Private
 export const createUnit = asyncHandler(async (req, res) => {
-	const { itemId, inventoryNumber, location, comment, employeeId } = req.body
+	const {
+		name,
+		categoryId,
+		inventoryNumber,
+		comment,
+		employeeId,
+		isBroken,
+		isWrittenOff,
+		isLost
+	} = req.body
 
-	if (!itemId) {
-		res.status(400)
-		throw new Error('itemId is required')
+	if (!name?.trim()) {
+		throw badRequest('Укажите наименование')
 	}
 
-	const item = await prisma.item.findUnique({
-		where: { id: +itemId }
-	})
+	await assertCategoryExists(categoryId)
+	await assertEmployeeExists(employeeId)
 
-	if (!item) {
-		res.status(400)
-		throw new Error('Item not found')
-	}
-
-	if (item.needsInventoryNumber && !inventoryNumber?.trim()) {
-		throw badRequest(
-			`Для товара «${item.name}» обязателен инвентарный номер (штучный учёт)`
-		)
-	}
-
-	if (employeeId) {
-		await assertEmployeeExists(res, employeeId)
-		if (!item.needsInventoryNumber && item.stockQuantity < 1) {
-			throw badRequest(
-				`На складе нет единиц товара «${item.name}» — сначала укажите количество на странице «Товары»`
-			)
-		}
+	if (isWrittenOff && isLost) {
+		throw badRequest('Нельзя одновременно пометить экземпляр списанным и потерянным')
 	}
 
 	try {
 		const unit = await prisma.$transaction(async tx => {
 			const created = await tx.unit.create({
 				data: {
-					itemId: item.id,
-					inventoryNumber: item.needsInventoryNumber
-						? inventoryNumber.trim()
-						: null,
-					location: employeeId ? null : location?.trim() || null,
+					name: name.trim(),
+					categoryId: categoryId ? +categoryId : null,
+					inventoryNumber: inventoryNumber?.trim() || null,
 					comment: comment?.trim() || null,
+					isBroken: !!isBroken,
+					isWrittenOff: !!isWrittenOff,
+					isLost: !!isLost,
 					...(employeeId
-						? { isIssued: true, issuedTo: +employeeId, issuedAt: new Date() }
+						? { issuedTo: +employeeId, issuedAt: new Date() }
 						: {})
 				},
 				include: unitInclude
 			})
 
 			if (employeeId) {
-				if (!item.needsInventoryNumber) {
-					await tx.item.update({
-						where: { id: item.id },
-						data: { stockQuantity: { decrement: 1 } }
-					})
-				}
 				await tx.movement.create({
 					data: {
 						unitId: created.id,
 						action: 'issue',
-						employeeId: +employeeId
+						employeeId: +employeeId,
+						note: 'Первичная регистрация в учёте'
 					}
 				})
 			}
@@ -116,85 +111,125 @@ export const createUnit = asyncHandler(async (req, res) => {
 	} catch (error) {
 		if (error.code === 'P2002') {
 			res.status(400)
-			throw new Error('Единица с таким инвентарным номером уже существует')
+			throw new Error('Экземпляр с таким инвентарным номером уже существует')
 		}
 		throw error
 	}
 })
 
-//@desc     Update unit
+//@desc     Update unit (all fields except id)
 //@route    PUT /api/units/:id
 //@access   Private
 export const putUnit = asyncHandler(async (req, res) => {
-	const { itemId, inventoryNumber, location, comment } = req.body
+	const {
+		name,
+		categoryId,
+		inventoryNumber,
+		comment,
+		employeeId,
+		isBroken,
+		isWrittenOff,
+		isLost
+	} = req.body
 
-	const existingUnit = await prisma.unit.findUnique({
+	const existing = await prisma.unit.findUnique({
 		where: { id: +req.params.id }
 	})
 
-	if (!existingUnit) {
+	if (!existing) {
 		res.status(404)
 		throw new Error('Unit not found')
 	}
 
-	const finalItemId = itemId !== undefined ? +itemId : existingUnit.itemId
+	if (name !== undefined && !name?.trim()) {
+		throw badRequest('Наименование не может быть пустым')
+	}
 
-	if (itemId !== undefined && +itemId !== existingUnit.itemId) {
-		const item = await prisma.item.findUnique({
-			where: { id: +itemId }
-		})
+	await assertCategoryExists(categoryId)
+	await assertEmployeeExists(employeeId)
 
-		if (!item) {
-			res.status(400)
-			throw new Error('Item not found')
+	const finalWrittenOff = isWrittenOff === undefined ? existing.isWrittenOff : !!isWrittenOff
+	const finalLost = isLost === undefined ? existing.isLost : !!isLost
+
+	if (finalWrittenOff && finalLost) {
+		throw badRequest('Нельзя одновременно пометить экземпляр списанным и потерянным')
+	}
+
+	const finalEmployeeId =
+		employeeId === undefined ? existing.issuedTo : employeeId ? +employeeId : null
+
+	if (finalWrittenOff || finalLost) {
+		if (finalEmployeeId && finalEmployeeId !== existing.issuedTo) {
+			throw badRequest(
+				'Нельзя закрепить за сотрудником списанный или потерянный экземпляр'
+			)
 		}
 	}
 
-	const finalItem = await prisma.item.findUnique({
-		where: { id: finalItemId }
-	})
-
-	const finalInventoryNumber =
-		inventoryNumber === undefined
-			? existingUnit.inventoryNumber
-			: inventoryNumber?.trim() || null
-
-	if (finalItem?.needsInventoryNumber && !finalInventoryNumber) {
-		throw badRequest(
-			`Для товара «${finalItem.name}» обязателен инвентарный номер (штучный учёт)`
-		)
-	}
+	const holderChanged = finalEmployeeId !== existing.issuedTo
 
 	try {
-		const unit = await prisma.unit.update({
-			where: { id: existingUnit.id },
-			data: {
-				itemId: finalItemId,
-				inventoryNumber: finalItem?.needsInventoryNumber
-					? finalInventoryNumber
-					: null,
-				location:
-					location === undefined
-						? existingUnit.location
-						: location?.trim() || null,
-				comment:
-					comment === undefined
-						? existingUnit.comment
-						: comment?.trim() || null
-			},
-			include: unitInclude
+		const unit = await prisma.$transaction(async tx => {
+			const updated = await tx.unit.update({
+				where: { id: existing.id },
+				data: {
+					name: name !== undefined ? name.trim() : existing.name,
+					categoryId:
+						categoryId === undefined ? existing.categoryId : categoryId ? +categoryId : null,
+					inventoryNumber:
+						inventoryNumber === undefined
+							? existing.inventoryNumber
+							: inventoryNumber?.trim() || null,
+					comment: comment === undefined ? existing.comment : comment?.trim() || null,
+					isBroken: isBroken === undefined ? existing.isBroken : !!isBroken,
+					isWrittenOff: finalWrittenOff,
+					isLost: finalLost,
+					...(holderChanged
+						? {
+								issuedTo: finalEmployeeId,
+								issuedAt: finalEmployeeId ? new Date() : null
+							}
+						: {})
+				},
+				include: unitInclude
+			})
+
+			if (holderChanged) {
+				if (existing.issuedTo && !finalEmployeeId) {
+					await tx.movement.create({
+						data: {
+							unitId: existing.id,
+							action: 'return',
+							employeeId: existing.issuedTo,
+							note: 'Изменение в карточке учёта'
+						}
+					})
+				} else if (finalEmployeeId) {
+					await tx.movement.create({
+						data: {
+							unitId: existing.id,
+							action: 'issue',
+							employeeId: finalEmployeeId,
+							note: 'Изменение в карточке учёта'
+						}
+					})
+				}
+			}
+
+			return updated
 		})
+
 		res.json(unit)
 	} catch (error) {
 		if (error.code === 'P2002') {
 			res.status(400)
-			throw new Error('Единица с таким инвентарным номером уже существует')
+			throw new Error('Экземпляр с таким инвентарным номером уже существует')
 		}
 		throw error
 	}
 })
 
-//@desc     Unit action: issue / return / break / repair / writeoff
+//@desc     Unit action: issue / return / break / repair / writeoff / lost
 //@route    POST /api/units/:id/movements
 //@access   Private
 export const moveUnit = asyncHandler(async (req, res) => {
@@ -206,8 +241,7 @@ export const moveUnit = asyncHandler(async (req, res) => {
 	}
 
 	const unit = await prisma.unit.findUnique({
-		where: { id: +req.params.id },
-		include: { Item: true }
+		where: { id: +req.params.id }
 	})
 
 	if (!unit) {
@@ -228,32 +262,24 @@ export const moveUnit = asyncHandler(async (req, res) => {
 			res.status(400)
 			throw new Error('employeeId is required for issue')
 		}
-		await assertEmployeeExists(res, employeeId)
-		if (unit.isIssued) {
+		await assertEmployeeExists(employeeId)
+		if (unit.issuedTo) {
 			throw badRequest(
-				'Этот экземпляр уже выдан — сначала верните его, затем выдайте другому сотруднику'
-			)
-		}
-		if (unit.isBroken) {
-			throw badRequest('Экземпляр сломан — сначала выполните ремонт')
-		}
-		if (!unit.Item.needsInventoryNumber && unit.Item.stockQuantity < 1) {
-			throw badRequest(
-				`На складе нет единиц товара «${unit.Item.name}» — пополните количество на странице «Товары»`
+				'Этот экземпляр уже закреплён за сотрудником — сначала верните его'
 			)
 		}
 	}
 
-	if (action === 'return' && !unit.isIssued) {
+	if (action === 'return' && !unit.issuedTo) {
 		res.status(400)
-		throw new Error('Единица не выдана')
+		throw new Error('Экземпляр ни за кем не закреплён')
 	}
 
 	if (action === 'break' && unit.isBroken) {
 		throw badRequest('Экземпляр уже помечен как сломанный')
 	}
 
-	if (action === 'repair' && !unit.isBroken && !unit.isWrittenOff) {
+	if (action === 'repair' && !unit.isBroken) {
 		throw badRequest('Экземпляр не сломан — ремонт не требуется')
 	}
 
@@ -262,75 +288,53 @@ export const moveUnit = asyncHandler(async (req, res) => {
 		repair: { isBroken: false },
 		writeoff: {
 			isWrittenOff: true,
-			isIssued: false,
 			issuedTo: null,
-			issuedAt: null,
-			location: null
+			issuedAt: null
 		},
 		lost: {
 			isLost: true,
-			isIssued: false,
 			issuedTo: null,
-			issuedAt: null,
-			location: null
+			issuedAt: null
 		},
 		return: {
-			isIssued: false,
 			issuedTo: null,
 			issuedAt: null
 		},
 		issue: {
-			isIssued: true,
 			issuedTo: +employeeId,
-			issuedAt: new Date(),
-			location: null
+			issuedAt: new Date()
 		}
 	}[action]
 
 	const result = await prisma.$transaction(async tx => {
-			if (!unit.Item.needsInventoryNumber) {
-				if (action === 'issue') {
-					await tx.item.update({
-						where: { id: unit.Item.id },
-						data: { stockQuantity: { decrement: 1 } }
-					})
-				} else if (action === 'return') {
-					await tx.item.update({
-						where: { id: unit.Item.id },
-						data: { stockQuantity: { increment: 1 } }
-					})
-				} else if (
-					(action === 'writeoff' || action === 'lost') &&
-					!unit.isIssued
-				) {
-					await tx.item.update({
-						where: { id: unit.Item.id },
-						data: { stockQuantity: { decrement: 1 } }
-					})
-				}
+		await tx.unit.update({
+			where: { id: unit.id },
+			data
+		})
+
+		const movement = await tx.movement.create({
+			data: {
+				unitId: unit.id,
+				action,
+				employeeId:
+					action === 'issue'
+						? +employeeId
+						: action === 'return'
+							? unit.issuedTo
+							: employeeId
+								? +employeeId
+								: null,
+				note: note?.trim() || null
+			},
+			include: {
+				Employee: true
 			}
+		})
 
-			await tx.unit.update({
-				where: { id: unit.id },
-				data
-			})
-
-			const movement = await tx.movement.create({
-				data: {
-					unitId: unit.id,
-					action,
-					employeeId: employeeId ? +employeeId : null,
-					note: note?.trim() || null
-				},
-				include: {
-					Employee: true
-				}
-			})
-
-			const full = await tx.unit.findUnique({
-				where: { id: unit.id },
-				include: unitInclude
-			})
+		const full = await tx.unit.findUnique({
+			where: { id: unit.id },
+			include: unitInclude
+		})
 
 		return { unit: full, movement }
 	})
@@ -343,8 +347,7 @@ export const moveUnit = asyncHandler(async (req, res) => {
 //@access   Private
 export const deleteUnit = asyncHandler(async (req, res) => {
 	const unit = await prisma.unit.findUnique({
-		where: { id: +req.params.id },
-		include: { Item: true }
+		where: { id: +req.params.id }
 	})
 
 	if (!unit) {
@@ -352,21 +355,8 @@ export const deleteUnit = asyncHandler(async (req, res) => {
 		throw new Error('Unit not found')
 	}
 
-	await prisma.$transaction(async tx => {
-		if (
-			!unit.isIssued &&
-			!unit.isWrittenOff &&
-			!unit.isLost &&
-			!unit.Item.needsInventoryNumber
-		) {
-			await tx.item.update({
-				where: { id: unit.Item.id },
-				data: { stockQuantity: { decrement: 1 } }
-			})
-		}
-		await tx.unit.delete({
-			where: { id: unit.id }
-		})
+	await prisma.unit.delete({
+		where: { id: unit.id }
 	})
 
 	res.json({

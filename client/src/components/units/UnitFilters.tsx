@@ -3,12 +3,12 @@ import { SlidersHorizontal, X, Search } from 'lucide-react'
 import type { Category, EmployeeOption } from '../../types'
 
 export type UnitStatusFilter =
-		| 'all'
-		| 'stock'
-		| 'issued'
-		| 'broken'
-		| 'writtenOff'
-		| 'lost'
+	| 'all'
+	| 'free'
+	| 'issued'
+	| 'broken'
+	| 'writtenOff'
+	| 'lost'
 
 interface UnitFiltersProps {
 	employees: EmployeeOption[]
@@ -49,7 +49,7 @@ export function UnitFilters({
 				onChange={e => onEmployeeChange(e.target.value)}
 			>
 				<option value="">Все сотрудники</option>
-				<option value="free">Только на складе</option>
+				<option value="free">Только свободные</option>
 				{employees.map(employee => (
 					<option key={employee.id} value={employee.id}>
 						{employee.lastName} {employee.firstName} ({employee.departmentName})
@@ -74,9 +74,9 @@ export function UnitFilters({
 				onChange={e => onStatusChange(e.target.value as UnitStatusFilter)}
 			>
 				<option value="all">Все статусы</option>
-				<option value="stock">На складе</option>
-				<option value="issued">Выданы</option>
-				<option value="broken">Сломаны</option>
+				<option value="free">Свободные</option>
+				<option value="issued">Выданные</option>
+				<option value="broken">Сломанные</option>
 				<option value="writtenOff">Списанные</option>
 				<option value="lost">Потерянные</option>
 			</select>

@@ -1,31 +1,29 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import {
+	ArchiveX,
+	ArrowRightCircle,
 	Check,
 	Hash,
-	MapPin,
 	Pencil,
+	SearchX,
 	Trash2,
+	TriangleAlert,
 	Undo2,
 	UserRound,
 	Wrench,
-	X,
-	ArchiveX,
-	ArrowRightCircle,
-	TriangleAlert,
-	SearchX
+	X
 } from 'lucide-react'
 
 import { api } from '../../lib/api'
-import type { Department, EmployeeOption, Item, Unit } from '../../types'
+import type { Category, EmployeeOption, Unit, UnitAction } from '../../types'
 import { cn } from '../../lib/cn'
 import { getDepartmentColor } from '../../lib/colors'
 import { Avatar } from '../ui/Avatar'
 
 interface UnitRowProps {
 	unit: Unit
-	items: Item[]
-	departments: Department[]
+	categories: Category[]
 	employees: EmployeeOption[]
 	index: number
 	onChanged: () => void
@@ -35,8 +33,7 @@ interface UnitRowProps {
 
 export function UnitRow({
 	unit,
-	items,
-	departments,
+	categories,
 	employees,
 	index,
 	onChanged,
@@ -46,57 +43,65 @@ export function UnitRow({
 	const [editing, setEditing] = useState(false)
 	const [busy, setBusy] = useState(false)
 	const [form, setForm] = useState({
-		itemId: String(unit.itemId),
+		name: unit.name,
+		categoryId: unit.categoryId ? String(unit.categoryId) : '',
 		inventoryNumber: unit.inventoryNumber ?? '',
-		location: unit.location ?? '',
 		comment: unit.comment ?? '',
-		employeeId: ''
+		employeeId: unit.issuedTo ? String(unit.issuedTo) : '',
+		isBroken: unit.isBroken,
+		isWrittenOff: unit.isWrittenOff,
+		isLost: unit.isLost
 	})
 
-	const categoryColor = getDepartmentColor(unit.Item?.categoryId ?? 0)
-	const selectedEditItem = items.find(item => item.id === +form.itemId)
-	const editItemNeedsInventory = selectedEditItem?.needsInventoryNumber ?? false
+	const isIssued = unit.issuedTo !== null
+	const inactive = unit.isWrittenOff || unit.isLost
+
+	const categoryColor = getDepartmentColor(unit.categoryId ?? 0)
 	const holder = employees.find(e => e.id === unit.issuedTo)
 	const holderColor = holder ? getDepartmentColor(holder.departmentId ?? 0) : null
 
-	const status = unit.isWrittenOff
-		? { label: 'Списан', cls: 'status-off' }
-		: unit.isLost
-			? { label: 'Потерян', cls: 'status-lost' }
-			: unit.isBroken
-			? { label: 'Сломан', cls: 'status-broken' }
-			: unit.isIssued
-				? { label: 'Выдан', cls: 'status-issued' }
-				: { label: 'На складе', cls: 'status-on' }
+	const statusPills: { label: string; cls: string }[] = []
+	if (unit.isWrittenOff) statusPills.push({ label: 'Списан', cls: 'status-off' })
+	if (unit.isLost) statusPills.push({ label: 'Потерян', cls: 'status-lost' })
+	if (unit.isBroken) statusPills.push({ label: 'Сломан', cls: 'status-broken' })
+	if (isIssued) statusPills.push({ label: 'Выдан', cls: 'status-issued' })
+	if (statusPills.length === 0) statusPills.push({ label: 'Свободен', cls: 'status-on' })
 
 	const startEdit = () => {
 		setForm({
-			itemId: String(unit.itemId),
+			name: unit.name,
+			categoryId: unit.categoryId ? String(unit.categoryId) : '',
 			inventoryNumber: unit.inventoryNumber ?? '',
-			location: unit.location ?? '',
 			comment: unit.comment ?? '',
-			employeeId: ''
+			employeeId: unit.issuedTo ? String(unit.issuedTo) : '',
+			isBroken: unit.isBroken,
+			isWrittenOff: unit.isWrittenOff,
+			isLost: unit.isLost
 		})
 		setEditing(true)
 	}
 
 	const save = async () => {
 		if (busy) return
-		if (editItemNeedsInventory && !form.inventoryNumber.trim()) {
-			onError(
-				`Для товара «${selectedEditItem?.name ?? ''}» обязателен инвентарный номер (штучный учёт)`
-			)
+		if (!form.name.trim()) {
+			onError('Наименование не может быть пустым')
+			return
+		}
+		if (form.isWrittenOff && form.isLost) {
+			onError('Нельзя одновременно пометить экземпляр списанным и потерянным')
 			return
 		}
 		setBusy(true)
 		try {
 			await api.units.update(unit.id, {
-				itemId: +form.itemId,
-				inventoryNumber: editItemNeedsInventory
-					? form.inventoryNumber.trim() || null
-					: null,
-				location: form.location.trim() || null,
-				comment: form.comment.trim() || null
+				name: form.name.trim(),
+				categoryId: form.categoryId ? +form.categoryId : null,
+				inventoryNumber: form.inventoryNumber.trim() || null,
+				comment: form.comment.trim() || null,
+				employeeId: form.employeeId ? +form.employeeId : null,
+				isBroken: form.isBroken,
+				isWrittenOff: form.isWrittenOff,
+				isLost: form.isLost
 			})
 			setEditing(false)
 			onChanged()
@@ -107,19 +112,17 @@ export function UnitRow({
 		}
 	}
 
-	const move = async (
-		action: 'issue' | 'return' | 'break' | 'repair' | 'writeoff' | 'lost'
-	) => {
+	const move = async (action: UnitAction, employeeId?: number) => {
 		if (busy) return
-		if (action === 'issue' && !form.employeeId) {
-			onError('Выберите сотрудника для выдачи')
+		if (action === 'issue' && !employeeId) {
+			onError('Выберите сотрудника в поле «Закрепить за»')
 			return
 		}
 		setBusy(true)
 		try {
 			await api.units.move(unit.id, {
 				action,
-				employeeId: action === 'issue' ? +form.employeeId : null
+				employeeId: action === 'issue' ? employeeId : null
 			})
 			setEditing(false)
 			onChanged()
@@ -131,11 +134,7 @@ export function UnitRow({
 	}
 
 	const remove = async () => {
-		if (
-			!confirm(
-				`Удалить экземпляр «${unit.Item?.name ?? 'товар'}»${unit.inventoryNumber ? ` (инв. № ${unit.inventoryNumber})` : ''}?`
-			)
-		)
+		if (!confirm(`Удалить «${unit.name}»${unit.inventoryNumber ? ` (инв. № ${unit.inventoryNumber})` : ''}?`))
 			return
 		try {
 			await api.units.remove(unit.id)
@@ -144,6 +143,12 @@ export function UnitRow({
 			onError((e as Error).message)
 		}
 	}
+
+	const statusOptions = [
+		{ key: 'isBroken' as const, label: 'Сломано', active: 'bg-amber-50 border-amber-300 text-amber-700' },
+		{ key: 'isWrittenOff' as const, label: 'Списано', active: 'bg-red-50 border-red-300 text-red-700' },
+		{ key: 'isLost' as const, label: 'Потеряно', active: 'bg-orange-50 border-orange-300 text-orange-700' }
+	]
 
 	return (
 		<>
@@ -154,7 +159,7 @@ export function UnitRow({
 						? 'bg-blue-50/50 ring-2 ring-inset ring-blue-400'
 						: cn(
 							'hover:bg-zinc-50/70',
-							(unit.isWrittenOff || unit.isLost) && 'bg-zinc-50/40 text-zinc-400'
+							inactive && 'bg-zinc-50/40 text-zinc-400'
 						)
 				)}
 				initial={{ opacity: 0, y: 6 }}
@@ -169,16 +174,11 @@ export function UnitRow({
 							<div
 								className={cn(
 									'font-semibold text-zinc-900 truncate max-w-56',
-									unit.isWrittenOff && 'line-through text-zinc-400'
+									inactive && 'line-through text-zinc-400'
 								)}
 							>
-								{unit.Item?.name ?? '—'}
+								{unit.name}
 							</div>
-							{unit.Item?.Category?.name && (
-								<div className="text-xs text-zinc-400">
-									{unit.Item.Category.name}
-								</div>
-							)}
 							{unit.comment && (
 								<div className="text-xs text-zinc-400 italic truncate max-w-56" title={unit.comment}>
 									{unit.comment}
@@ -186,6 +186,13 @@ export function UnitRow({
 							)}
 						</div>
 					</div>
+				</td>
+				<td className="px-4 py-3">
+					{unit.Category ? (
+						<span className="text-sm text-zinc-500">{unit.Category.name}</span>
+					) : (
+						<span className="text-zinc-300">—</span>
+					)}
 				</td>
 				<td className="px-4 py-3">
 					{unit.inventoryNumber ? (
@@ -198,7 +205,7 @@ export function UnitRow({
 					)}
 				</td>
 				<td className="px-4 py-3">
-					{unit.isIssued && holder ? (
+					{holder ? (
 						<span className="inline-flex items-center gap-2">
 							<Avatar
 								text={`${holder.lastName[0]}${holder.firstName[0]}`}
@@ -210,28 +217,28 @@ export function UnitRow({
 								{holder.lastName} {holder.firstName}
 							</span>
 						</span>
-					) : unit.location ? (
-						<span className="inline-flex items-center gap-1.5 text-zinc-500">
-							<MapPin className="w-3.5 h-3.5" />
-							{unit.location}
-						</span>
 					) : (
 						<span className="inline-flex items-center gap-1.5 text-zinc-400">
 							<UserRound className="w-3.5 h-3.5" />
-							Свободен
+							Свободна
 						</span>
 					)}
 				</td>
 				<td className="px-4 py-3">
-					<span
-						className={cn(
-							'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold',
-							status.cls
-						)}
-					>
-						<span className="w-1.5 h-1.5 rounded-full bg-current" />
-						{status.label}
-					</span>
+					<div className="flex flex-wrap gap-1.5">
+						{statusPills.map(pill => (
+							<span
+								key={pill.label}
+								className={cn(
+									'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold',
+									pill.cls
+								)}
+							>
+								<span className="w-1.5 h-1.5 rounded-full bg-current" />
+								{pill.label}
+							</span>
+						))}
+					</div>
 				</td>
 				<td className="px-4 py-3">
 					{editing ? (
@@ -273,53 +280,57 @@ export function UnitRow({
 			</motion.tr>
 			{editing && (
 				<tr className="bg-blue-50/30">
-					<td colSpan={5} className="px-4 pb-4">
-						<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 mb-3">
+					<td colSpan={6} className="px-4 pb-4">
+						<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mb-3">
 							<label className="block">
-								<span className="block text-xs font-medium text-zinc-500 mb-1">Товар</span>
+								<span className="block text-xs font-medium text-zinc-500 mb-1">Наименование</span>
+								<input
+									className="input"
+									value={form.name}
+									onChange={e => setForm({ ...form, name: e.target.value })}
+								/>
+							</label>
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">Категория</span>
 								<select
 									className="input"
-									value={form.itemId}
-									onChange={e => setForm({ ...form, itemId: e.target.value })}
+									value={form.categoryId}
+									onChange={e => setForm({ ...form, categoryId: e.target.value })}
 								>
-									{items.map(item => (
-										<option key={item.id} value={item.id}>
-											{item.name}
-											{item.Category?.name ? ` — ${item.Category.name}` : ''}
+									<option value="">— без категории</option>
+									{categories.map(category => (
+										<option key={category.id} value={category.id}>
+											{category.name}
 										</option>
 									))}
 								</select>
 							</label>
-							{editItemNeedsInventory && (
-								<label className="block">
-									<span className="block text-xs font-medium text-zinc-500 mb-1">
-										Инвентарный номер *
-									</span>
-									<input
-										className="input font-mono"
-										value={form.inventoryNumber}
-										onChange={e =>
-											setForm({ ...form, inventoryNumber: e.target.value })
-										}
-									/>
-								</label>
-							)}
 							<label className="block">
 								<span className="block text-xs font-medium text-zinc-500 mb-1">
-									Кабинет / место
+									Закрепить за
 								</span>
 								<select
 									className="input"
-									value={departments.some(d => d.name === form.location) ? form.location : ''}
-									onChange={e => setForm({ ...form, location: e.target.value })}
+									value={form.employeeId}
+									onChange={e => setForm({ ...form, employeeId: e.target.value })}
 								>
-									<option value="">—</option>
-									{departments.map(department => (
-										<option key={department.id} value={department.name}>
-											{department.name}
+									<option value="">— свободна</option>
+									{employees.map(employee => (
+										<option key={employee.id} value={employee.id}>
+											{employee.lastName} {employee.firstName} ({employee.departmentName})
 										</option>
 									))}
 								</select>
+							</label>
+							<label className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">
+									Инвентарный номер
+								</span>
+								<input
+									className="input font-mono"
+									value={form.inventoryNumber}
+									onChange={e => setForm({ ...form, inventoryNumber: e.target.value })}
+								/>
 							</label>
 							<label className="block">
 								<span className="block text-xs font-medium text-zinc-500 mb-1">Комментарий</span>
@@ -329,47 +340,44 @@ export function UnitRow({
 									onChange={e => setForm({ ...form, comment: e.target.value })}
 								/>
 							</label>
-							<label className="block">
-								<span className="block text-xs font-medium text-zinc-500 mb-1">
-									Сотрудник для выдачи
-								</span>
-								<select
-									className="input"
-									value={form.employeeId}
-									onChange={e => setForm({ ...form, employeeId: e.target.value })}
-								>
-									<option value="">—</option>
-									{employees.map(employee => (
-										<option key={employee.id} value={employee.id}>
-											{employee.lastName} {employee.firstName} ({employee.departmentName})
-										</option>
+							<div className="block">
+								<span className="block text-xs font-medium text-zinc-500 mb-1">Состояние</span>
+								<div className="flex gap-2">
+									{statusOptions.map(({ key, label, active }) => (
+										<button
+											key={key}
+											type="button"
+											className={cn(
+												'px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors',
+												form[key]
+													? active
+													: 'bg-white border-zinc-200 text-zinc-500 hover:border-zinc-300'
+											)}
+											onClick={() => setForm({ ...form, [key]: !form[key] })}
+										>
+											{label}
+										</button>
 									))}
-								</select>
-							</label>
-						</div>
-						{!editItemNeedsInventory && selectedEditItem && (
-							<div className="text-xs text-zinc-500 mb-2">
-								Учёт по количеству: выдача спишет 1 шт со склада (осталось{' '}
-								{selectedEditItem.stockQuantity}), возврат вернёт
+								</div>
 							</div>
-						)}
+						</div>
 						<div className="flex flex-wrap gap-2 text-xs">
 							<button
 								className="btn btn-ghost !py-1.5 text-emerald-700"
-								disabled={busy || unit.isIssued || unit.isWrittenOff}
+								disabled={busy || isIssued || inactive || !form.employeeId}
 								title={
-									unit.isIssued
-										? 'Экземпляр уже выдан — сначала верните его'
-										: 'Выберите сотрудника в поле выше'
+									isIssued
+										? 'Единица уже закреплена — сначала верните'
+										: 'Выберите сотрудника в поле «Закрепить за»'
 								}
-								onClick={() => move('issue')}
+								onClick={() => move('issue', +form.employeeId)}
 							>
 								<ArrowRightCircle className="w-3.5 h-3.5" />
 								Выдать
 							</button>
 							<button
 								className="btn btn-ghost !py-1.5 text-blue-700"
-								disabled={busy || !unit.isIssued}
+								disabled={busy || !isIssued}
 								onClick={() => move('return')}
 							>
 								<Undo2 className="w-3.5 h-3.5" />
@@ -377,7 +385,7 @@ export function UnitRow({
 							</button>
 							<button
 								className="btn btn-ghost !py-1.5 text-amber-700"
-								disabled={busy || unit.isBroken || unit.isWrittenOff}
+								disabled={busy || unit.isBroken || inactive}
 								onClick={() => move('break')}
 							>
 								<TriangleAlert className="w-3.5 h-3.5" />
@@ -385,7 +393,7 @@ export function UnitRow({
 							</button>
 							<button
 								className="btn btn-ghost !py-1.5 text-zinc-700"
-								disabled={busy || (!unit.isBroken && !unit.isWrittenOff)}
+								disabled={busy || !unit.isBroken}
 								onClick={() => move('repair')}
 							>
 								<Wrench className="w-3.5 h-3.5" />

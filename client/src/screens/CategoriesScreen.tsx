@@ -48,7 +48,7 @@ export function CategoriesScreen({ onError }: Props) {
 	}
 
 	const remove = async (category: Category) => {
-		if (!confirm(`Удалить категорию «${category.name}» вместе с её товарами?`)) return
+		if (!confirm(`Удалить категорию «${category.name}»? Единицы техники останутся без категории.`)) return
 		try {
 			await api.categories.remove(category.id)
 			await load()
@@ -59,7 +59,7 @@ export function CategoriesScreen({ onError }: Props) {
 
 	return (
 		<div>
-			<PageHeader title="Категории" subtitle="Категории, к которым относятся товары." />
+			<PageHeader title="Категории" subtitle="Категории, к которым относятся единицы техники." />
 
 			<div className="card p-4 mb-5 flex items-end gap-3">
 				<label className="block flex-1">
@@ -111,7 +111,7 @@ export function CategoriesScreen({ onError }: Props) {
 									<span className="font-medium">{category.name}</span>
 								)}
 								<span className="text-sm text-zinc-400">
-									{category._count?.Items ?? 0} товаров
+									{category._count?.Units ?? 0} единиц
 								</span>
 								<div className="ml-auto flex gap-1">
 									{editing ? (

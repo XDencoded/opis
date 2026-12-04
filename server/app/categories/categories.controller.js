@@ -3,7 +3,7 @@ import { prisma } from '../prisma.js'
 
 const categoryInclude = {
 	_count: {
-		select: { Items: true }
+		select: { Units: true }
 	}
 }
 

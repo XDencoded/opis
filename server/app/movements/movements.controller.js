@@ -9,9 +9,7 @@ export const getMovements = asyncHandler(async (req, res) => {
 		orderBy: { movedAt: 'desc' },
 		take: 200,
 		include: {
-			Unit: {
-				include: { Item: true }
-			},
+			Unit: true,
 			Employee: true
 		}
 	})

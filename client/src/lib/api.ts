@@ -4,9 +4,6 @@ import type {
 	Employee,
 	EmployeeCreateBody,
 	EmployeeUpdateBody,
-	Item,
-	ItemCreateBody,
-	ItemUpdateBody,
 	Movement,
 	MovementBody,
 	Position,
@@ -83,14 +80,6 @@ export const api = {
 				body: JSON.stringify({ name })
 			}),
 		remove: (id: number) => request<unknown>(`/api/categories/${id}`, { method: 'DELETE' })
-	},
-	items: {
-		list: () => request<Item[]>('/api/items'),
-		create: (body: ItemCreateBody) =>
-			request<Item>('/api/items', { method: 'POST', body: JSON.stringify(body) }),
-		update: (id: number, body: ItemUpdateBody) =>
-			request<Item>(`/api/items/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-		remove: (id: number) => request<unknown>(`/api/items/${id}`, { method: 'DELETE' })
 	},
 	units: {
 		list: () => request<Unit[]>('/api/units'),

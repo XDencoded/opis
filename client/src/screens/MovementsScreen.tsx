@@ -90,7 +90,7 @@ export function MovementsScreen({ onError }: Props) {
 									</td>
 									<td className="px-4 py-3">
 										<span className="font-medium text-zinc-800">
-											{movement.Unit?.Item?.name ?? '—'}
+											{movement.Unit?.name ?? '—'}
 										</span>
 										{movement.Unit?.inventoryNumber && (
 											<span className="text-xs text-zinc-400 ml-2 font-mono">
