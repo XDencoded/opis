@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { motion } from 'motion/react'
-import { Building2, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { Building2, Check, Pencil, Plus, Trash2, Users, X } from 'lucide-react'
 
 import { PageHeader } from '../components/layout/PageHeader'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -17,6 +17,8 @@ export function DepartmentsScreen({ onError }: Props) {
 	const fetcher = useCallback(() => api.departments.list(), [])
 	const { data: departments, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
+	const [editingId, setEditingId] = useState<number | null>(null)
+	const [editName, setEditName] = useState('')
 
 	const add = async () => {
 		if (!name.trim()) return
@@ -29,11 +31,16 @@ export function DepartmentsScreen({ onError }: Props) {
 		}
 	}
 
-	const rename = async (department: Department) => {
-		const newName = prompt('Новое название отдела', department.name)
-		if (!newName || newName === department.name) return
+	const startEdit = (department: Department) => {
+		setEditingId(department.id)
+		setEditName(department.name)
+	}
+
+	const saveEdit = async () => {
+		if (editingId === null || !editName.trim()) return
 		try {
-			await api.departments.update(department.id, newName.trim())
+			await api.departments.update(editingId, editName.trim())
+			setEditingId(null)
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -83,10 +90,13 @@ export function DepartmentsScreen({ onError }: Props) {
 				<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
 					{departments.map((department, i) => {
 						const color = getDepartmentColor(department.id)
+						const editing = editingId === department.id
 						return (
 							<motion.div
 								key={department.id}
-								className="card p-5 flex flex-col gap-3 relative overflow-hidden"
+								className={`card p-5 flex flex-col gap-3 relative overflow-hidden ${
+									editing ? 'bg-blue-50/50 ring-2 ring-inset ring-blue-400' : ''
+								}`}
 								initial={{ opacity: 0, y: 8 }}
 								animate={{ opacity: 1, y: 0 }}
 								transition={{ delay: i * 0.04, duration: 0.2 }}
@@ -99,10 +109,20 @@ export function DepartmentsScreen({ onError }: Props) {
 									>
 										<Building2 className="w-5 h-5" />
 									</div>
-									<div className="min-w-0">
-										<div className="font-semibold leading-snug break-words">
-											{department.name}
-										</div>
+									<div className="min-w-0 flex-1">
+										{editing ? (
+											<input
+												className="input"
+												value={editName}
+												onChange={e => setEditName(e.target.value)}
+												onKeyDown={e => e.key === 'Enter' && saveEdit()}
+												autoFocus
+											/>
+										) : (
+											<div className="font-semibold leading-snug break-words">
+												{department.name}
+											</div>
+										)}
 										<div className="flex items-center gap-1.5 text-sm text-zinc-500 mt-0.5">
 											<Users className="w-3.5 h-3.5" />
 											{department._count?.Employees ?? 0} чел.
@@ -114,14 +134,38 @@ export function DepartmentsScreen({ onError }: Props) {
 									</div>
 								</div>
 								<div className="flex gap-2 mt-auto pt-2">
-									<button className="btn btn-ghost" onClick={() => rename(department)}>
-										<Pencil className="w-3.5 h-3.5" />
-										Переименовать
-									</button>
-									<button className="btn btn-danger" onClick={() => remove(department)}>
-										<Trash2 className="w-3.5 h-3.5" />
-										Удалить
-									</button>
+									{editing ? (
+										<>
+											<button className="btn btn-primary" onClick={saveEdit}>
+												<Check className="w-3.5 h-3.5" />
+												Сохранить
+											</button>
+											<button
+												className="btn btn-ghost"
+												onClick={() => setEditingId(null)}
+											>
+												<X className="w-3.5 h-3.5" />
+												Отмена
+											</button>
+										</>
+									) : (
+										<>
+											<button
+												className="btn btn-ghost"
+												onClick={() => startEdit(department)}
+											>
+												<Pencil className="w-3.5 h-3.5" />
+												Изменить
+											</button>
+											<button
+												className="btn btn-danger"
+												onClick={() => remove(department)}
+											>
+												<Trash2 className="w-3.5 h-3.5" />
+												Удалить
+											</button>
+										</>
+									)}
 								</div>
 							</motion.div>
 						)

@@ -153,6 +153,7 @@ export function EmployeesScreen({ onError }: Props) {
 											key={employee.id}
 											employee={employee}
 											positions={positions}
+												departments={departments}
 											index={i}
 											onChanged={onChanged}
 											onRemoved={onRemoved}

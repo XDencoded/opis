@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { motion } from 'motion/react'
-import { Pencil, Plus, Tags, Trash2 } from 'lucide-react'
+import { Check, Pencil, Plus, Tags, Trash2, X } from 'lucide-react'
 
 import { PageHeader } from '../components/layout/PageHeader'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -17,6 +17,8 @@ export function CategoriesScreen({ onError }: Props) {
 	const fetcher = useCallback(() => api.categories.list(), [])
 	const { data: categories, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
+	const [editingId, setEditingId] = useState<number | null>(null)
+	const [editName, setEditName] = useState('')
 
 	const add = async () => {
 		if (!name.trim()) return
@@ -29,11 +31,16 @@ export function CategoriesScreen({ onError }: Props) {
 		}
 	}
 
-	const rename = async (category: Category) => {
-		const newName = prompt('Новое название категории', category.name)
-		if (!newName || newName === category.name) return
+	const startEdit = (category: Category) => {
+		setEditingId(category.id)
+		setEditName(category.name)
+	}
+
+	const saveEdit = async () => {
+		if (editingId === null || !editName.trim()) return
 		try {
-			await api.categories.update(category.id, newName.trim())
+			await api.categories.update(editingId, editName.trim())
+			setEditingId(null)
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -80,34 +87,68 @@ export function CategoriesScreen({ onError }: Props) {
 				<div className="card p-3 flex flex-col gap-1">
 					{categories.map((category, i) => {
 						const color = getDepartmentColor(category.id)
+						const editing = editingId === category.id
 						return (
 							<motion.div
 								key={category.id}
-								className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-50"
+								className={`flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-50 ${
+									editing ? 'bg-blue-50/50 ring-2 ring-inset ring-blue-400' : ''
+								}`}
 								initial={{ opacity: 0, y: 6 }}
 								animate={{ opacity: 1, y: 0 }}
 								transition={{ delay: i * 0.03, duration: 0.18 }}
 							>
 								<span className={`w-2.5 h-2.5 rounded-full ${color.dot}`} />
-								<span className="font-medium">{category.name}</span>
+								{editing ? (
+									<input
+										className="input flex-1"
+										value={editName}
+										onChange={e => setEditName(e.target.value)}
+										onKeyDown={e => e.key === 'Enter' && saveEdit()}
+										autoFocus
+									/>
+								) : (
+									<span className="font-medium">{category.name}</span>
+								)}
 								<span className="text-sm text-zinc-400">
 									{category._count?.Items ?? 0} товаров
 								</span>
 								<div className="ml-auto flex gap-1">
-									<button
-										className="btn-icon !p-1.5"
-										title="Переименовать"
-										onClick={() => rename(category)}
-									>
-										<Pencil className="w-4 h-4" />
-									</button>
-									<button
-										className="btn-icon !p-1.5 hover:!bg-red-50 hover:!text-red-600"
-										title="Удалить"
-										onClick={() => remove(category)}
-									>
-										<Trash2 className="w-4 h-4" />
-									</button>
+									{editing ? (
+										<>
+											<button
+												className="btn-icon !p-1.5 hover:!bg-emerald-50 hover:!text-emerald-600"
+												title="Сохранить"
+												onClick={saveEdit}
+											>
+												<Check className="w-4 h-4" />
+											</button>
+											<button
+												className="btn-icon !p-1.5 hover:!bg-red-50 hover:!text-red-600"
+												title="Отмена"
+												onClick={() => setEditingId(null)}
+											>
+												<X className="w-4 h-4" />
+											</button>
+										</>
+									) : (
+										<>
+											<button
+												className="btn-icon !p-1.5 hover:!bg-blue-50 hover:!text-blue-600"
+												title="Изменить"
+												onClick={() => startEdit(category)}
+											>
+												<Pencil className="w-4 h-4" />
+											</button>
+											<button
+												className="btn-icon !p-1.5 hover:!bg-red-50 hover:!text-red-600"
+												title="Удалить"
+												onClick={() => remove(category)}
+											>
+												<Trash2 className="w-4 h-4" />
+											</button>
+										</>
+									)}
 								</div>
 							</motion.div>
 						)

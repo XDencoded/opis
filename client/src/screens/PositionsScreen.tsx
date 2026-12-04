@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { motion } from 'motion/react'
-import { Briefcase, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Briefcase, Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 
 import { PageHeader } from '../components/layout/PageHeader'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -18,6 +18,8 @@ export function PositionsScreen({ onError }: Props) {
 	}, [])
 	const { data, load } = useCollection(fetcher, onError)
 	const [name, setName] = useState('')
+	const [editingId, setEditingId] = useState<number | null>(null)
+	const [editName, setEditName] = useState('')
 
 	const positions = data?.positions ?? []
 
@@ -32,11 +34,16 @@ export function PositionsScreen({ onError }: Props) {
 		}
 	}
 
-	const rename = async (position: Position) => {
-		const newName = prompt('Новое название должности', position.name)
-		if (!newName || newName === position.name) return
+	const startEdit = (position: Position) => {
+		setEditingId(position.id)
+		setEditName(position.name)
+	}
+
+	const saveEdit = async () => {
+		if (editingId === null || !editName.trim()) return
 		try {
-			await api.positions.update(position.id, newName.trim())
+			await api.positions.update(editingId, editName.trim())
+			setEditingId(null)
 			await load()
 		} catch (e) {
 			onError((e as Error).message)
@@ -88,41 +95,80 @@ export function PositionsScreen({ onError }: Props) {
 				</div>
 			) : (
 				<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-					{positions.map((position, i) => (
-						<motion.div
-							key={position.id}
-							className="card p-5 relative overflow-hidden"
-							initial={{ opacity: 0, y: 8 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ delay: i * 0.04, duration: 0.2 }}
-							whileHover={{ y: -3 }}
-						>
-							<div className="absolute left-0 top-0 bottom-0 w-1 bg-violet-400" />
-							<div className="flex items-start gap-3">
-								<div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-violet-50 text-violet-600">
-									<Briefcase className="w-5 h-5" />
-								</div>
-								<div className="min-w-0">
-									<div className="font-semibold leading-snug break-words">
-										{position.name}
+					{positions.map((position, i) => {
+						const editing = editingId === position.id
+						return (
+							<motion.div
+								key={position.id}
+								className={`card p-5 relative overflow-hidden ${
+									editing ? 'bg-blue-50/50 ring-2 ring-inset ring-blue-400' : ''
+								}`}
+								initial={{ opacity: 0, y: 8 }}
+								animate={{ opacity: 1, y: 0 }}
+								transition={{ delay: i * 0.04, duration: 0.2 }}
+								whileHover={{ y: -3 }}
+							>
+								<div className="absolute left-0 top-0 bottom-0 w-1 bg-violet-400" />
+								<div className="flex items-start gap-3">
+									<div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-violet-50 text-violet-600">
+										<Briefcase className="w-5 h-5" />
 									</div>
-									<div className="text-sm text-zinc-400 mt-1">
-										{position._count?.Employees ?? 0} сотр.
+									<div className="min-w-0 flex-1">
+										{editing ? (
+											<input
+												className="input"
+												value={editName}
+												onChange={e => setEditName(e.target.value)}
+												onKeyDown={e => e.key === 'Enter' && saveEdit()}
+												autoFocus
+											/>
+										) : (
+											<div className="font-semibold leading-snug break-words">
+												{position.name}
+											</div>
+										)}
+										<div className="text-sm text-zinc-400 mt-1">
+											{position._count?.Employees ?? 0} сотр.
+										</div>
 									</div>
 								</div>
-							</div>
-							<div className="flex gap-2 mt-4">
-								<button className="btn btn-ghost" onClick={() => rename(position)}>
-									<Pencil className="w-3.5 h-3.5" />
-									Переименовать
-								</button>
-								<button className="btn btn-danger" onClick={() => remove(position)}>
-									<Trash2 className="w-3.5 h-3.5" />
-									Удалить
-								</button>
-							</div>
-						</motion.div>
-					))}
+								<div className="flex gap-2 mt-4">
+									{editing ? (
+										<>
+											<button className="btn btn-primary" onClick={saveEdit}>
+												<Check className="w-3.5 h-3.5" />
+												Сохранить
+											</button>
+											<button
+												className="btn btn-ghost"
+												onClick={() => setEditingId(null)}
+											>
+												<X className="w-3.5 h-3.5" />
+												Отмена
+											</button>
+										</>
+									) : (
+										<>
+											<button
+												className="btn btn-ghost"
+												onClick={() => startEdit(position)}
+											>
+												<Pencil className="w-3.5 h-3.5" />
+												Изменить
+											</button>
+											<button
+												className="btn btn-danger"
+												onClick={() => remove(position)}
+											>
+												<Trash2 className="w-3.5 h-3.5" />
+												Удалить
+											</button>
+										</>
+									)}
+								</div>
+							</motion.div>
+						)
+					})}
 				</div>
 			)}
 		</div>
