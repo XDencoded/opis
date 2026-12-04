@@ -17,7 +17,8 @@ const ACTION_LABELS: Record<UnitAction, { label: string; cls: string }> = {
 	return: { label: 'Возврат', cls: 'bg-cyan-50 text-cyan-700' },
 	break: { label: 'Поломка', cls: 'bg-amber-50 text-amber-700' },
 	repair: { label: 'Ремонт', cls: 'bg-emerald-50 text-emerald-700' },
-	writeoff: { label: 'Списание', cls: 'bg-red-50 text-red-700' }
+	writeoff: { label: 'Списание', cls: 'bg-red-50 text-red-700' },
+	lost: { label: 'Потеря', cls: 'bg-orange-50 text-orange-700' }
 }
 
 export function MovementsScreen({ onError }: Props) {

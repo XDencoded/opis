@@ -2,7 +2,13 @@ import { SlidersHorizontal, X, Search } from 'lucide-react'
 
 import type { Category, EmployeeOption } from '../../types'
 
-export type UnitStatusFilter = 'all' | 'stock' | 'issued' | 'broken' | 'writtenOff'
+export type UnitStatusFilter =
+		| 'all'
+		| 'stock'
+		| 'issued'
+		| 'broken'
+		| 'writtenOff'
+		| 'lost'
 
 interface UnitFiltersProps {
 	employees: EmployeeOption[]
@@ -72,6 +78,7 @@ export function UnitFilters({
 				<option value="issued">Выданы</option>
 				<option value="broken">Сломаны</option>
 				<option value="writtenOff">Списанные</option>
+				<option value="lost">Потерянные</option>
 			</select>
 			{active && (
 				<button className="btn btn-ghost !py-1.5" onClick={onReset}>

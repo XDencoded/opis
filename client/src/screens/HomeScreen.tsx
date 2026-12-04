@@ -4,7 +4,6 @@ import {
 	Briefcase,
 	Crown,
 	Layers,
-	Boxes,
 	ClipboardList,
 	Tags,
 	Users
@@ -45,9 +44,12 @@ export function HomeScreen({ onError }: Props) {
 	const issued = units.filter(unit => unit.isIssued).length
 	const broken = units.filter(unit => unit.isBroken).length
 	const writtenOff = units.filter(unit => unit.isWrittenOff).length
-	const onBalance = units.length - writtenOff
+	const lost = units.filter(unit => unit.isLost).length
+	const onBalance = units.length - writtenOff - lost
 	const writeOffPercent =
-		units.length > 0 ? Math.round((writtenOff / units.length) * 100) : 0
+		units.length > 0
+			? Math.round(((writtenOff + lost) / units.length) * 100)
+			: 0
 
 	const stats = [
 		{ label: 'Отделы', value: departments.length, icon: Building2, accent: 'bg-blue-50 text-blue-600' },
@@ -96,8 +98,7 @@ export function HomeScreen({ onError }: Props) {
 						<div className="flex items-center gap-2">
 							<Crown className="w-4 h-4 text-amber-500" />
 							<span className="text-sm text-zinc-500">
-								Выдано: {issued} · Сломано: {broken} · Комплекты собираются на
-								странице «Комплекты» <Boxes className="inline w-3.5 h-3.5" />
+								Выдано: {issued} · Сломано: {broken} · Потеряно: {lost}
 							</span>
 						</div>
 					}

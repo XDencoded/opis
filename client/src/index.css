@@ -50,4 +50,7 @@ body {
 	.status-broken {
 		@apply bg-amber-50 text-amber-700;
 	}
+	.status-lost {
+		@apply bg-orange-50 text-orange-700;
+	}
 }

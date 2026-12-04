@@ -58,6 +58,7 @@ export function UnitsScreen({ onError }: Props) {
 				if (filterStatus === 'issued' && !unit.isIssued) return false
 				if (filterStatus === 'broken' && !unit.isBroken) return false
 				if (filterStatus === 'writtenOff' && !unit.isWrittenOff) return false
+				if (filterStatus === 'lost' && !unit.isLost) return false
 				return true
 			}),
 		[units, filterEmployee, filterCategory, filterStatus]
@@ -66,6 +67,7 @@ export function UnitsScreen({ onError }: Props) {
 	const issued = units.filter(unit => unit.isIssued).length
 	const broken = units.filter(unit => unit.isBroken).length
 	const writtenOff = units.filter(unit => unit.isWrittenOff).length
+	const lost = units.filter(unit => unit.isLost).length
 
 	return (
 		<div>
@@ -73,10 +75,11 @@ export function UnitsScreen({ onError }: Props) {
 				title="Учёт"
 				subtitle="Экземпляры техники: выдача, возврат, поломки и списания. Для товаров «по количеству» остаток на складе считается на странице «Товары» — выдача здесь списывает 1 шт."
 			>
-				<span className="badge !bg-emerald-50 !text-emerald-700">Свободные: {units.length - issued - writtenOff}</span>
+				<span className="badge !bg-emerald-50 !text-emerald-700">Свободные: {units.length - issued - writtenOff - lost}</span>
 				<span className="badge !bg-blue-50 !text-blue-700">Выдано: {issued}</span>
 				<span className="badge !bg-amber-50 !text-amber-700">Сломано: {broken}</span>
 				<span className="badge !bg-red-50 !text-red-700">Списано: {writtenOff}</span>
+				<span className="badge !bg-orange-50 !text-orange-700">Потеряно: {lost}</span>
 			</PageHeader>
 
 			<UnitAddForm

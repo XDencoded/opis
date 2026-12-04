@@ -71,6 +71,7 @@ model Unit {
   isIssued        Boolean   @default(false) @map("is_issued")
   isBroken        Boolean   @default(false) @map("is_broken")
   isWrittenOff    Boolean   @default(false) @map("is_written_off")
+  isLost          Boolean   @default(false) @map("is_lost")
   issuedTo        Int?      @map("issued_to")
   location        String?
   comment         String?   @map("comment")

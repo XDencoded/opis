@@ -10,7 +10,7 @@ const unitInclude = {
 	}
 }
 
-const ACTIONS = ['issue', 'return', 'break', 'repair', 'writeoff']
+const ACTIONS = ['issue', 'return', 'break', 'repair', 'writeoff', 'lost']
 
 async function assertEmployeeExists(res, employeeId) {
 	if (!employeeId) return
@@ -219,6 +219,10 @@ export const moveUnit = asyncHandler(async (req, res) => {
 		throw badRequest('Экземпляр списан — операции недоступны')
 	}
 
+	if (unit.isLost) {
+		throw badRequest('Экземпляр помечен как потерянный — операции недоступны')
+	}
+
 	if (action === 'issue') {
 		if (!employeeId) {
 			res.status(400)
@@ -256,7 +260,20 @@ export const moveUnit = asyncHandler(async (req, res) => {
 	const data = {
 		break: { isBroken: true },
 		repair: { isBroken: false },
-		writeoff: { isWrittenOff: true, isIssued: false, issuedTo: null },
+		writeoff: {
+			isWrittenOff: true,
+			isIssued: false,
+			issuedTo: null,
+			issuedAt: null,
+			location: null
+		},
+		lost: {
+			isLost: true,
+			isIssued: false,
+			issuedTo: null,
+			issuedAt: null,
+			location: null
+		},
 		return: {
 			isIssued: false,
 			issuedTo: null,
@@ -282,7 +299,10 @@ export const moveUnit = asyncHandler(async (req, res) => {
 						where: { id: unit.Item.id },
 						data: { stockQuantity: { increment: 1 } }
 					})
-				} else if (action === 'writeoff' && !unit.isIssued) {
+				} else if (
+					(action === 'writeoff' || action === 'lost') &&
+					!unit.isIssued
+				) {
 					await tx.item.update({
 						where: { id: unit.Item.id },
 						data: { stockQuantity: { decrement: 1 } }
@@ -333,7 +353,12 @@ export const deleteUnit = asyncHandler(async (req, res) => {
 	}
 
 	await prisma.$transaction(async tx => {
-		if (!unit.isIssued && !unit.isWrittenOff && !unit.Item.needsInventoryNumber) {
+		if (
+			!unit.isIssued &&
+			!unit.isWrittenOff &&
+			!unit.isLost &&
+			!unit.Item.needsInventoryNumber
+		) {
 			await tx.item.update({
 				where: { id: unit.Item.id },
 				data: { stockQuantity: { decrement: 1 } }

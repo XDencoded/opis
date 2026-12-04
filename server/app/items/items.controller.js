@@ -12,7 +12,7 @@ const itemInclude = {
 //@route    GET /api/items
 //@access   Private
 export const getItems = asyncHandler(async (req, res) => {
-	const [items, issued] = await Promise.all([
+	const [items, issued, inactive] = await Promise.all([
 		prisma.item.findMany({
 			orderBy: { id: 'asc' },
 			include: itemInclude
@@ -21,13 +21,20 @@ export const getItems = asyncHandler(async (req, res) => {
 			by: ['itemId'],
 			_count: { _all: true },
 			where: { isIssued: true }
+		}),
+		prisma.unit.groupBy({
+			by: ['itemId'],
+			_count: { _all: true },
+			where: { OR: [{ isLost: true }, { isWrittenOff: true }] }
 		})
 	])
 	const issuedByItem = new Map(issued.map(row => [row.itemId, row._count._all]))
+	const inactiveByItem = new Map(inactive.map(row => [row.itemId, row._count._all]))
 	res.json(
 		items.map(item => ({
 			...item,
-			issuedCount: issuedByItem.get(item.id) ?? 0
+			issuedCount: issuedByItem.get(item.id) ?? 0,
+			inactiveCount: inactiveByItem.get(item.id) ?? 0
 		}))
 	)
 })

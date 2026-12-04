@@ -46,13 +46,14 @@ export interface Item {
 	needsInventoryNumber: boolean
 	stockQuantity: number
 	issuedCount?: number
+	inactiveCount?: number
 	Category?: Category | null
 	_count?: {
 		Units: number
 	}
 }
 
-export type UnitAction = 'issue' | 'return' | 'break' | 'repair' | 'writeoff'
+export type UnitAction = 'issue' | 'return' | 'break' | 'repair' | 'writeoff' | 'lost'
 
 export interface Unit {
 	id: number
@@ -62,6 +63,7 @@ export interface Unit {
 	isIssued: boolean
 	isBroken: boolean
 	isWrittenOff: boolean
+	isLost: boolean
 	issuedTo: number | null
 	location: string | null
 	issuedAt: string | null

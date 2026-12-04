@@ -12,7 +12,8 @@ import {
 	X,
 	ArchiveX,
 	ArrowRightCircle,
-	TriangleAlert
+	TriangleAlert,
+	SearchX
 } from 'lucide-react'
 
 import { api } from '../../lib/api'
@@ -60,7 +61,9 @@ export function UnitRow({
 
 	const status = unit.isWrittenOff
 		? { label: 'Списан', cls: 'status-off' }
-		: unit.isBroken
+		: unit.isLost
+			? { label: 'Потерян', cls: 'status-lost' }
+			: unit.isBroken
 			? { label: 'Сломан', cls: 'status-broken' }
 			: unit.isIssued
 				? { label: 'Выдан', cls: 'status-issued' }
@@ -104,7 +107,9 @@ export function UnitRow({
 		}
 	}
 
-	const move = async (action: 'issue' | 'return' | 'break' | 'repair' | 'writeoff') => {
+	const move = async (
+		action: 'issue' | 'return' | 'break' | 'repair' | 'writeoff' | 'lost'
+	) => {
 		if (busy) return
 		if (action === 'issue' && !form.employeeId) {
 			onError('Выберите сотрудника для выдачи')
@@ -147,7 +152,10 @@ export function UnitRow({
 					'transition-colors',
 					editing
 						? 'bg-blue-50/50 ring-2 ring-inset ring-blue-400'
-						: cn('hover:bg-zinc-50/70', unit.isWrittenOff && 'bg-zinc-50/40 text-zinc-400')
+						: cn(
+							'hover:bg-zinc-50/70',
+							(unit.isWrittenOff || unit.isLost) && 'bg-zinc-50/40 text-zinc-400'
+						)
 				)}
 				initial={{ opacity: 0, y: 6 }}
 				animate={{ opacity: 1, y: 0 }}
@@ -390,6 +398,14 @@ export function UnitRow({
 							>
 								<ArchiveX className="w-3.5 h-3.5" />
 								Списать
+							</button>
+							<button
+								className="btn btn-ghost !py-1.5 text-orange-700"
+								disabled={busy || unit.isLost || unit.isWrittenOff}
+								onClick={() => move('lost')}
+							>
+								<SearchX className="w-3.5 h-3.5" />
+								Потерян
 							</button>
 						</div>
 					</td>

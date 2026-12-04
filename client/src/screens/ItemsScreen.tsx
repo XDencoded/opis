@@ -409,7 +409,7 @@ export function ItemsScreen({ onError }: Props) {
 													</span>
 													<span className="text-emerald-600">
 														свободно:{' '}
-														<b>{totalUnits - issued}</b>
+														<b>{totalUnits - issued - (item.inactiveCount ?? 0)}</b>
 													</span>
 												</>
 											) : (
